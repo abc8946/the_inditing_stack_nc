@@ -1,0 +1,170 @@
+{
+  "name": "text-creation-input-stack",
+  "displayName": "文本创作输入栈",
+  "version": "0.1.0",
+  "publisher": "local",
+  "type": "module",
+  "description": "在 VS Code 中辅助中文写作的输入栈：拼音锚点与别名替换、高谬检查、可拖放气泡。",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "中文写作",
+    "输入法",
+    "拼音替换",
+    "text editing",
+    "vscode-extension"
+  ],
+  "homepage": "https://github.com/abc8946/my_inditing_stack#readme",
+  "bugs": {
+    "url": "https://github.com/abc8946/my_inditing_stack/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abc8946/my_inditing_stack.git"
+  },
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.150.0",
+    "node": ">=20.19.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:textCreationInputStack.formalView",
+    "onView:textCreationInputStack.settingsView",
+    "onView:textCreationInputStack.replacementView",
+    "onCommand:textCreationInputStack.open",
+    "onCommand:textCreationInputStack.openEnglish",
+    "onCommand:textCreationInputStack.openSettings"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "textCreationInputStack",
+          "title": "文本创作输入栈",
+          "icon": "media/input-stack.svg"
+        }
+      ],
+      "activitybar": [
+        {
+          "id": "textCreationInputStackSettings",
+          "title": "文本创作输入栈设置",
+          "icon": "media/input-stack.svg"
+        }
+      ]
+    },
+    "views": {
+      "textCreationInputStack": [
+        {
+          "type": "webview",
+          "id": "textCreationInputStack.formalView",
+          "name": "输入栈"
+        }
+      ],
+      "textCreationInputStackSettings": [
+        {
+          "type": "webview",
+          "id": "textCreationInputStack.settingsView",
+          "name": "工作区设置"
+        },
+        {
+          "type": "webview",
+          "id": "textCreationInputStack.replacementView",
+          "name": "替换配置"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "textCreationInputStack.open",
+        "title": "打开输入栈",
+        "category": "文本创作输入栈"
+      },
+      {
+        "command": "textCreationInputStack.openEnglish",
+        "title": "Open Input Stack",
+        "category": "Text Creation Input Stack"
+      },
+      {
+        "command": "textCreationInputStack.openSettings",
+        "title": "打开输入栈设置",
+        "category": "文本创作输入栈"
+      }
+    ],
+    "configuration": {
+      "title": "文本创作输入栈",
+      "properties": {
+        "textCreationInputStack.configPath": {
+          "type": "string",
+          "default": ".vscode/text-input-stack.json",
+          "scope": "resource",
+          "markdownDescription": "替换项 JSON 配置路径，可相对当前工作区文件夹或使用绝对路径。保存后自动重新加载；留空表示空配置。"
+        },
+        "textCreationInputStack.kernel": {
+          "type": "string",
+          "enum": [
+            "legacy",
+            "next"
+          ],
+          "enumDescriptions": [
+            "旧 InputStackSession 路径（回退）",
+            "新 StateRuntime + StateSessionHost 路径（默认）"
+          ],
+          "default": "next",
+          "scope": "window",
+          "markdownDescription": "选择编辑器内核。`next` 为新状态机默认路径；`legacy` 作为回退保留；修改后需重新加载窗口。"
+        },
+        "textCreationInputStack.stateCardPath": {
+          "type": "string",
+          "default": ".vscode/text-input-stack-state.jsonl",
+          "scope": "resource",
+          "markdownDescription": "调试状态卡片 JSONL 文件路径（相对工作区或绝对路径）。每次输入/命令后追加一条完整状态卡片；留空关闭。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "pnpm build:webview && pnpm build:extension",
+    "build:webview": "vite build",
+    "build:extension": "node scripts/build-extension.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "smoke:ui": "node scripts/ui-smoke.mjs",
+    "smoke:formal": "node scripts/formal-ui-smoke.mjs",
+    "smoke:state-formal": "node scripts/state-formal-smoke.mjs",
+    "smoke:v12": "node scripts/v12-ui-smoke.mjs",
+    "smoke:vscode": "pnpm build && node scripts/vscode-host-smoke.mjs && node scripts/vscode-webview-smoke.mjs",
+    "smoke:vscode-webview": "pnpm build && node scripts/vscode-webview-smoke.mjs",
+    "scenario:e2e": "node scripts/scenario-e2e.mjs",
+    "scenario:v12": "node scripts/v12-scenario-e2e.mjs",
+    "usage:v12": "node scripts/v12-real-usage-e2e.mjs",
+    "hostile:v12": "node scripts/v12-hostile-e2e.mjs",
+    "bubble:v12": "node scripts/v12-bubble-v2-e2e.mjs",
+    "auto:v12": "node scripts/v12-auto-replace-e2e.mjs",
+    "adversarial:e2e": "node scripts/adversarial-e2e.mjs",
+    "adversarial:v12": "node scripts/v12-adversarial-e2e.mjs",
+    "keys:probe": "node scripts/key-availability-probe.mjs",
+    "package:vsix": "pnpm build && pnpm dlx @vscode/vsce package --no-rewrite-relative-links --no-dependencies --out artifacts/text-creation-input-stack.vsix",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "pinyin-pro": "^3.29.5",
+    "sortablejs": "^1.15.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/sortablejs": "^1.15.9",
+    "@types/vscode": "^1.150.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文本创作输入栈 · 高谬模式标红与底纹效果示意</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #0c0d0f;
+        --board: #111214;
+        --editor: #1e1e1e;
+        --line: #3a3b40;
+        --text: #d6d6d6;
+        --muted: #91959e;
+        --faint: #666a73;
+        --teal: #63aeb3;
+        --indigo: #9690d6;
+        --red: #df6661;
+        --red-fill: #cb4d49;
+        --fence-open-fill: rgba(223, 102, 97, 0.12);
+        --fence-window-base: rgba(223, 102, 97, 0.08);
+        --fence-window-line: rgba(223, 102, 97, 0.22);
+        --fence-hatch-width: 9px;
+        --fence-hatch-step: 12px;
+        --cursor-red: #b93c37;
+        --yellow: #e8c84b;
+        --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+        --ui: "Microsoft YaHei", "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--page);
+      }
+
+      body {
+        color: var(--text);
+        font-family: var(--ui);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .board {
+        width: 1680px;
+        padding: 42px 52px 44px;
+        background:
+          radial-gradient(980px 430px at 50% -12%, rgba(142, 78, 76, 0.18), transparent 68%),
+          linear-gradient(180deg, #121315 0%, #0d0e10 100%);
+      }
+
+      .board-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 26px;
+      }
+
+      .eyebrow {
+        margin-bottom: 8px;
+        color: var(--red);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+      }
+
+      h1 {
+        margin: 0;
+        color: #f1f1f2;
+        font-family: var(--ui);
+        font-size: 29px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .head-note {
+        flex: 0 0 auto;
+        padding-bottom: 2px;
+        color: var(--faint);
+        font-size: 12px;
+        line-height: 1.7;
+        text-align: right;
+      }
+
+      /* ---------- state captions ---------- */
+
+      .state + .state {
+        margin-top: 20px;
+      }
+
+      .state-caption {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 22px;
+        margin-bottom: 10px;
+      }
+
+      .state-number {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 18px;
+        border: 1px solid rgba(223, 102, 97, 0.6);
+        border-radius: 4px;
+        color: var(--red);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.04em;
+      }
+
+      .state-caption h2 {
+        margin: 0;
+        color: #d7d9de;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+
+      .state-fact {
+        color: #7f848e;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .state-chips {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 7px;
+        border: 1px solid #3c3e45;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.02);
+        color: #8e939d;
+        font-size: 11px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .chip.red {
+        border-color: rgba(223, 102, 97, 0.5);
+        color: var(--red);
+      }
+
+      .chip.cursor-red {
+        border-color: rgba(185, 60, 55, 0.55);
+        color: var(--cursor-red);
+      }
+
+      .chip.strike {
+        border-color: rgba(223, 102, 97, 0.38);
+        color: #c98480;
+      }
+
+      /* ---------- editor ---------- */
+
+      .app-frame {
+        width: 100%;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--editor);
+        box-shadow:
+          inset 0 0 0 1px #3a3b40,
+          0 20px 64px rgba(0, 0, 0, 0.34);
+      }
+
+      .editor {
+        position: relative;
+        height: 105px;
+        padding: 8px 48px 0;
+        overflow: hidden;
+        background:
+          radial-gradient(820px 140px at 16% 0%, rgba(255, 255, 255, 0.024), transparent 75%),
+          var(--editor);
+      }
+
+      .editor-line {
+        color: #d8d8d8;
+        font-family: var(--ui);
+        font-size: 24px;
+        line-height: 44px;
+        letter-spacing: 0.005em;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      .gap {
+        color: #cfcfcf;
+      }
+
+      .tok {
+        position: relative;
+        --underline: var(--teal);
+      }
+
+      .tok.tone-a {
+        --underline: var(--teal);
+      }
+
+      .tok.tone-b {
+        --underline: var(--indigo);
+      }
+
+      .tok::after {
+        position: absolute;
+        right: 3px;
+        bottom: -7px;
+        left: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--underline);
+        content: "";
+      }
+
+      .hit {
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.055);
+      }
+
+      .hit.focus {
+        background: rgba(255, 255, 255, 0.105);
+        box-shadow:
+          inset 2px 0 0 rgba(255, 255, 255, 0.34),
+          inset -2px 0 0 rgba(255, 255, 255, 0.34);
+      }
+
+      /* ---------- fence ---------- */
+
+      .fence {
+        position: relative;
+        border-radius: 2px;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+
+      .fence.open {
+        background: var(--fence-open-fill);
+      }
+
+      .fence.window {
+        background-color: var(--fence-window-base);
+        background-image: repeating-linear-gradient(
+          135deg,
+          var(--fence-window-line) 0,
+          var(--fence-window-line) var(--fence-hatch-width),
+          transparent var(--fence-hatch-width),
+          transparent var(--fence-hatch-step)
+        );
+      }
+
+      /* ---------- cursor ---------- */
+
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 1.15em;
+        margin-left: 1px;
+        border-radius: 1px;
+        background: #e6e6e6;
+        vertical-align: -0.19em;
+        position: relative;
+        z-index: 5;
+      }
+
+      .caret.system {
+        background: #e2e2e2;
+      }
+
+      .caret.red {
+        background: var(--cursor-red);
+        box-shadow:
+          0 0 0 1px rgba(20, 20, 20, 0.85),
+          0 0 0 2px rgba(185, 60, 55, 0.16),
+          0 0 11px rgba(185, 60, 55, 0.24);
+      }
+
+      /* ---------- deleted draft ---------- */
+
+      .struck {
+        color: #a2a5ac;
+        text-decoration: line-through;
+        text-decoration-color: rgba(223, 102, 97, 0.9);
+        text-decoration-thickness: 1.5px;
+        text-decoration-skip-ink: none;
+      }
+
+      .struck .tok::after {
+        opacity: 0.35;
+      }
+
+      .fresh {
+        color: #f0f0f0;
+      }
+
+      /* ---------- explanation cards ---------- */
+
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 26px;
+      }
+
+      .legend-card {
+        min-height: 228px;
+        padding: 19px 20px 18px;
+        border: 1px solid #2c2e34;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.027);
+      }
+
+      .legend-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .legend-head h3 {
+        margin: 0;
+        color: #e4e4e6;
+        font-family: var(--ui);
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .legend-tag {
+        color: var(--faint);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+
+      .legend p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.75;
+      }
+
+      .legend p strong {
+        color: #cacdd3;
+        font-weight: 500;
+      }
+
+      .mini-editor {
+        padding: 9px 10px;
+        border: 1px solid #34363c;
+        border-radius: 5px;
+        background: #1b1c1f;
+      }
+
+      .mini-row + .mini-row {
+        margin-top: 8px;
+      }
+
+      .mini-label {
+        margin-bottom: 4px;
+        color: #7d828c;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+
+      .mini-line {
+        color: #d7d7d7;
+        font-family: var(--ui);
+        font-size: 19px;
+        line-height: 1.85;
+        white-space: nowrap;
+      }
+
+      .mini-line .gap {
+        color: #cfcfcf;
+      }
+
+      .mini-line .tok::after {
+        right: 2px;
+        bottom: -5px;
+        height: 1.5px;
+      }
+
+      .mini-line .caret {
+        height: 1.12em;
+      }
+
+      .mini-line .struck {
+        color: #8e929a;
+      }
+
+      .cursor-demo {
+        display: grid;
+        gap: 9px;
+      }
+
+      .cursor-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 28px;
+        color: #9499a2;
+        font-size: 12px;
+      }
+
+      .cursor-sample {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 28px;
+        border: 1px solid #34363c;
+        border-radius: 4px;
+        background: #1b1c1f;
+      }
+
+      .cursor-sample .caret {
+        margin: 0;
+      }
+
+      .swatch-strike-line {
+        width: 50px;
+        height: 1.5px;
+        background: rgba(223, 102, 97, 0.9);
+      }
+
+      .layer-list {
+        display: grid;
+        gap: 7px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .layer-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 23px;
+        color: #a1a5ad;
+        font-size: 12px;
+      }
+
+      .layer-index {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        background: #25272b;
+        color: #777c86;
+        font-family: var(--mono);
+        font-size: 9px;
+      }
+
+      .layer-swatch {
+        display: inline-block;
+        flex: 0 0 auto;
+        width: 34px;
+        height: 12px;
+        border-radius: 2px;
+      }
+
+      .swatch-fence {
+        background-color: var(--fence-window-base);
+        background-image: repeating-linear-gradient(
+          135deg,
+          var(--fence-window-line) 0,
+          var(--fence-window-line) var(--fence-hatch-width),
+          transparent var(--fence-hatch-width),
+          transparent var(--fence-hatch-step)
+        );
+        box-shadow: 0 0 0 1px rgba(223, 102, 97, 0.2);
+      }
+
+      .swatch-hit {
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.105);
+      }
+
+      .swatch-underline {
+        height: 8px;
+        background: linear-gradient(
+          to bottom,
+          transparent 4px,
+          var(--teal) 4px,
+          var(--teal) 6px,
+          transparent 6px
+        );
+      }
+
+      .swatch-strike {
+        height: 8px;
+        background: linear-gradient(
+          to bottom,
+          transparent 3px,
+          rgba(223, 102, 97, 0.9) 3px,
+          rgba(223, 102, 97, 0.9) 4.5px,
+          transparent 4.5px
+        );
+      }
+
+      .swatch-cursor {
+        width: 34px;
+        height: 16px;
+        background: linear-gradient(
+          to right,
+          transparent 15px,
+          var(--cursor-red) 15px,
+          var(--cursor-red) 17px,
+          transparent 17px
+        );
+      }
+
+      .layer-note {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #2c2e34;
+        color: #7f848e;
+        font-size: 11px;
+        line-height: 1.7;
+      }
+
+      /* ---------- footer ---------- */
+
+      .footnote {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 30px;
+        margin-top: 18px;
+        color: #747983;
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .footnote strong {
+        color: #a6aab2;
+        font-weight: 500;
+      }
+
+      .footnote-end {
+        flex: 0 1 44%;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board">
+      <header class="board-head">
+        <div>
+          <div class="eyebrow">文本创作输入栈</div>
+          <h1>高谬模式 · 标红、底纹与删除线</h1>
+          <p class="subtitle">
+            编辑器层显示示意　·　不画围栏边界，只用红色底纹与光标表达状态　·　高谬按钮与功能面板沿用上一版
+          </p>
+        </div>
+        <div class="head-note">
+          编辑器按 24px 字号 / 44px 行高绘制<br />
+          静态图把闪烁光标画成常亮
+        </div>
+      </header>
+
+      <section class="state">
+        <div class="state-caption">
+          <span class="state-number">01</span>
+          <h2>高谬模式开启，尚未开始输入</h2>
+          <span class="state-fact">只把光标移到帧尾不会产生围栏</span>
+          <span class="state-chips">
+            <span class="chip red">高谬模式 开</span>
+            <span class="chip">围栏 无</span>
+            <span class="chip">光标 系统色</span>
+          </span>
+        </div>
+        <div class="app-frame">
+          <div class="editor">
+            <div class="editor-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="caret system" aria-label="系统色光标"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="state">
+        <div class="state-caption">
+          <span class="state-number">02</span>
+          <h2>首次输入字符，围栏开放</h2>
+          <span class="state-fact">未闭合：平涂红色 12%；不画边界签，只有红光标</span>
+          <span class="state-chips">
+            <span class="chip red">高谬模式 开</span>
+            <span class="chip red">围栏 开放</span>
+            <span class="chip cursor-red">光标 红</span>
+          </span>
+        </div>
+        <div class="app-frame">
+          <div class="editor">
+            <div class="editor-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="fence open"><span class="tok tone-b">他</span><span class="tok tone-a">看到</span><span class="tok tone-b">街边</span><span class="tok tone-a">有</span><span class="tok tone-b">烤肠</span></span><span class="caret red" aria-label="红色光标"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="state">
+        <div class="state-caption">
+          <span class="state-number">03</span>
+          <h2>Space 闭合围栏，进入处理窗口</h2>
+          <span class="state-fact">闭合：9px 线 / 3px 间隙剖面线，底色 8%；窗口是规则生效期</span>
+          <span class="state-chips">
+            <span class="chip red">高谬模式 开</span>
+            <span class="chip red">处理窗口</span>
+            <span class="chip cursor-red">光标 红</span>
+          </span>
+        </div>
+        <div class="app-frame">
+          <div class="editor">
+            <div class="editor-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="fence window"><span class="tok tone-b">他</span><span class="tok tone-a">看到</span><span class="tok tone-b">街边</span><span class="tok tone-a">有</span><span class="tok tone-b">烤肠</span></span><span class="caret red" aria-label="红色光标"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="state">
+        <div class="state-caption">
+          <span class="state-number">04</span>
+          <h2>窗口内 Backspace，旧稿加删除线</h2>
+          <span class="state-fact">旧稿仍保留，只被标记为待覆写；光标回到重做起点</span>
+          <span class="state-chips">
+            <span class="chip red">处理窗口</span>
+            <span class="chip strike">删除线 整段</span>
+            <span class="chip cursor-red">光标 红</span>
+          </span>
+        </div>
+        <div class="app-frame">
+          <div class="editor">
+            <div class="editor-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="fence window"><span class="caret red" aria-label="红色光标"></span><span class="struck"><span class="tok tone-b">他</span><span class="tok tone-a">看到</span><span class="tok tone-b">街边</span><span class="tok tone-a">有</span><span class="tok tone-b">烤肠</span></span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="state">
+        <div class="state-caption">
+          <span class="state-number">05</span>
+          <h2>继续输入，覆写进行中</h2>
+          <span class="state-fact">新字为正常文字；被覆写的旧字连同删除线一起消失</span>
+          <span class="state-chips">
+            <span class="chip red">处理窗口</span>
+            <span class="chip strike">剩余旧字 删除线</span>
+            <span class="chip cursor-red">光标 红</span>
+          </span>
+        </div>
+        <div class="app-frame">
+          <div class="editor">
+            <div class="editor-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="fence window"><span class="fresh"><span class="tok tone-a">抬眼</span><span class="tok tone-b">望去</span></span><span class="caret red" aria-label="红色光标"></span><span class="struck"><span class="tok tone-a">边</span><span class="tok tone-b">有</span><span class="tok tone-a">烤肠</span></span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="legend" aria-label="高谬模式显示规则说明">
+        <article class="legend-card">
+          <div class="legend-head">
+            <h3>底纹</h3>
+            <span class="legend-tag">TEXTURE</span>
+          </div>
+          <div class="mini-editor">
+            <div class="mini-row">
+              <div class="mini-label">未闭合 · 平涂 12%</div>
+              <div class="mini-line">
+                <span class="fence open"><span class="tok tone-b">他</span><span class="tok tone-a">看到</span><span class="tok tone-b">街边</span></span>
+              </div>
+            </div>
+            <div class="mini-row">
+              <div class="mini-label">处理窗口 · 9px 线 / 3px 间隙</div>
+              <div class="mini-line">
+                <span class="fence window"><span class="tok tone-b">他</span><span class="tok tone-a">看到</span><span class="tok tone-b">街边</span></span>
+              </div>
+            </div>
+          </div>
+          <p>
+            未闭合用<strong>12% 平涂红底</strong>；进入处理窗口后改为<strong>9px 剖面线 + 3px 间隙</strong>，底色 8%、线 22%。不再画左右边界签；底纹自然标出范围，不插入字符、不加空格。高谬按钮仍只表示模式开关。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h3>光标</h3>
+            <span class="legend-tag">CURSOR</span>
+          </div>
+          <div class="cursor-demo">
+            <div class="cursor-row">
+              <span class="cursor-sample"><span class="caret system" aria-hidden="true"></span></span>
+              <span>系统色：无围栏，或光标在围栏 / 窗口之外</span>
+            </div>
+            <div class="cursor-row">
+              <span class="cursor-sample"><span class="caret red" aria-hidden="true"></span></span>
+              <span>高谬红：光标位于围栏 / 窗口范围内</span>
+            </div>
+          </div>
+          <div class="mini-editor" style="margin-top: 11px">
+            <div class="mini-label">空围栏：删空后只剩红光标</div>
+            <div class="mini-line">
+              <span class="caret red" aria-hidden="true"></span>
+            </div>
+          </div>
+          <p>
+            高谬模式开关本身不改变光标颜色。光标在围栏 / 窗口范围内时变红，移到范围外恢复系统色；围栏 / 窗口结束或关闭后也恢复。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h3>删除线</h3>
+            <span class="legend-tag">DRAFT</span>
+          </div>
+          <div class="mini-editor">
+            <div class="mini-label">新字</div>
+            <div class="mini-line">
+              <span class="fresh">抬眼望去</span>
+            </div>
+            <div class="mini-label" style="margin-top: 8px">旧稿：低对比 + 1.5px 红删除线</div>
+            <div class="mini-line">
+              <span class="struck">边有烤肠</span>
+            </div>
+          </div>
+          <p>
+            删除线<strong>不是删除</strong>。未覆写的旧字保持删除线；已覆写的旧字直接从显示中消失，删除线也随之消失。旧稿仍可读、可撤销。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h3>叠加顺序</h3>
+            <span class="legend-tag">LAYERS</span>
+          </div>
+          <ol class="layer-list">
+            <li class="layer-item"><span class="layer-index">1</span><span class="layer-swatch swatch-fence"></span>围栏底纹（最底）</li>
+            <li class="layer-item"><span class="layer-index">2</span><span class="layer-swatch swatch-hit"></span>命中底纹</li>
+            <li class="layer-item"><span class="layer-index">3</span><span class="layer-swatch swatch-underline"></span>token 下划线</li>
+            <li class="layer-item"><span class="layer-index">4</span><span class="layer-swatch swatch-strike"></span>正文与删除线</li>
+            <li class="layer-item"><span class="layer-index">5</span><span class="layer-swatch swatch-cursor"></span>光标（最上）</li>
+          </ol>
+          <p class="layer-note">
+            高谬模式不关闭替换扫描。删除线不占用布局宽度；旧稿上的 token 下划线保留并降低存在感。
+          </p>
+        </article>
+      </section>
+
+      <footer class="footnote">
+        <div>
+          <strong>状态推进：</strong>高谬模式开启 → 首次真实输入进入围栏开放（平涂 12%、红光标）→ Space 闭合为处理窗口（剖面线底纹）→ 窗口内 Backspace 给待重做范围加删除线并回到起点 → 输入覆写 → Enter 关闭窗口 / 鼠标离开销毁围栏并恢复系统光标。
+        </div>
+        <div class="footnote-end">
+          <strong>本版实现：</strong>内核已有围栏 / 窗口生命周期与 Space、Enter、离开规则；当前测试 UI 只画 ▍/▣ 标记。开放平涂、窗口剖面线、删除线、覆写范围与字符级方向状态尚未实现，此图为显示设计。
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

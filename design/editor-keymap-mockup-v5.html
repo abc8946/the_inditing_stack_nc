@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文本创作输入栈 · 完整紧凑方案 V5</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0e0f12;
+        --app: #1c1d21;
+        --app-soft: #18191d;
+        --line: #363840;
+        --line-soft: #2a2c33;
+        --text: #dadce2;
+        --muted: #9498a4;
+        --faint: #6e737f;
+        --amber: #e8c84b;
+        --amber-soft: rgba(232, 200, 75, 0.10);
+        --lav: #aaa4e8;
+        --lav-soft: rgba(170, 164, 232, 0.12);
+        --teal: #6fc9c4;
+        --blue: #7bb8ff;
+        --ui: "Microsoft YaHei", "Segoe UI", sans-serif;
+        --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: var(--bg); }
+      body { color: var(--text); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+      .board {
+        width: 1680px; padding: 36px 48px 34px;
+        background:
+          radial-gradient(900px 380px at 38% -12%, rgba(114, 92, 170, 0.22), transparent 68%),
+          radial-gradient(700px 320px at 100% 100%, rgba(160, 112, 55, 0.10), transparent 72%),
+          linear-gradient(180deg, #121316 0%, #0d0e11 100%);
+      }
+      .board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+      .eyebrow { margin-bottom: 6px; color: #df6661; font-size: 10px; letter-spacing: 0.18em; font-family: var(--mono); }
+      h1 { margin: 0; color: #f2f2f4; font-size: 27px; font-weight: 600; letter-spacing: 0.01em; }
+      .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+      .subtitle b { color: #c8cbd3; font-weight: 500; }
+      .head-note { flex: 0 0 auto; padding-bottom: 2px; color: var(--faint); font-size: 10px; line-height: 1.8; text-align: right; font-family: var(--mono); }
+
+      .state-caption { display: flex; align-items: center; gap: 9px; margin: 12px 0 7px; min-height: 20px; }
+      .state-number { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px; border: 1px solid rgba(232,200,75,.6); border-radius: 4px; color: var(--amber); font-family: var(--mono); font-size: 9px; }
+      .state-caption h2 { margin: 0; color: #d6d8de; font-size: 12px; font-weight: 500; }
+      .state-sub { color: var(--faint); font-size: 10px; }
+      .state-chips { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+      .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.025); font-size: 9px; line-height: 1.4; font-family: var(--mono); white-space: nowrap; }
+      .chip.amber { color: var(--amber); border-color: rgba(232,200,75,.4); background: var(--amber-soft); }
+      .chip.teal { color: var(--teal); border-color: rgba(111,201,196,.35); background: rgba(111,201,196,.07); }
+      .chip.lav { color: var(--lav); border-color: rgba(170,164,232,.35); background: var(--lav-soft); }
+
+      /* ============ compact app surface ============ */
+      .app { width: 1584px; background: var(--app); border: 1px solid #3b3d45; border-radius: 10px; overflow: hidden; box-shadow: 0 16px 42px rgba(0,0,0,.24); }
+      .app-top { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #18191d; border-bottom: 1px solid var(--line-soft); }
+      .brand { display: flex; align-items: center; gap: 5px; color: #c6c9d2; font-size: 11px; white-space: nowrap; margin-right: 1px; }
+      .brand-glyph { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; background: rgba(232,200,75,.15); color: var(--amber); font-size: 11px; border: 1px solid rgba(232,200,75,.3); }
+      .seg { display: inline-flex; align-items: center; gap: 1px; padding: 2px; background: rgba(0,0,0,.16); border: 1px solid #2c2e35; border-radius: 6px; height: 23px; }
+      .seg-item { padding: 1px 7px; font-size: 10px; line-height: 17px; color: #777c88; border-radius: 4px; white-space: nowrap; }
+      .seg-item.active { background: var(--amber); color: #1d1a0e; font-weight: 600; }
+      .seg-item.active.lav { background: var(--lav); color: #171622; }
+      .top-chip { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 7px; border: 1px solid #30323a; border-radius: 5px; color: #aeb2bd; background: rgba(255,255,255,.02); font-size: 10px; white-space: nowrap; }
+      .top-chip .dim { color: #6f7480; }
+      .top-push { margin-left: auto; }
+      .top-note { color: #6b707c; font-size: 10px; white-space: nowrap; }
+      .top-note b { color: #aeb2bd; font-weight: 500; }
+      .btn-top { height: 23px; padding: 0 9px; border: 1px solid #363941; border-radius: 5px; background: rgba(255,255,255,.03); color: #b8bcc7; font-family: var(--ui); font-size: 10px; line-height: 21px; white-space: nowrap; }
+      .btn-top.primary { background: var(--amber); border-color: var(--amber); color: #1d1a0e; font-weight: 600; }
+      .top-help { width: 23px; height: 23px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #30323a; border-radius: 5px; color: #8c919c; font-size: 11px; }
+
+      /* ============ editor band: 74px ============ */
+      .app-editor {
+        height: 74px; padding: 28px 18px 8px; display: flex; align-items: baseline;
+        font-size: 29px; line-height: 1.3; letter-spacing: .004em; color: #e0e2e7;
+        white-space: nowrap; overflow: hidden; position: relative; background: #1d1e22;
+      }
+      .tok { position: relative; display: inline-block; padding-bottom: 5px; border-bottom: 2px solid rgba(170,164,232,.78); vertical-align: baseline; }
+      .tok.sym { display: inline-block; margin: 0 1px; padding-bottom: 5px; border-bottom: 2px solid rgba(232,200,75,.84); color: var(--amber); font-size: 27px; }
+      .tok.selected { border-bottom-color: var(--blue); background: rgba(123,184,255,.19); color: #f5f8ff; padding: 2px 4px 5px; margin: 0 -4px; border-radius: 3px 3px 1px 1px; box-shadow: inset 0 0 0 1px rgba(123,184,255,.5); }
+      .inline-hint { position: absolute; left: 50%; top: -25px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 2px; border-radius: 4px; background: rgba(20,21,25,.97); border: 1px solid rgba(232,200,75,.42); color: var(--amber); font-family: var(--ui); font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.26); }
+      .inline-hint::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 4px; background: rgba(232,200,75,.42); transform: translateX(-50%); }
+      .inline-hint .arrow { color: #b9a64f; font-family: var(--mono); font-size: 9px; }
+      .tail { position: relative; display: inline-block; }
+      .tail .prot { display: inline-block; padding-bottom: 5px; margin: 0 1px; border-bottom: 2px dashed rgba(170,164,232,.92); }
+      .caret { display: inline-block; width: 2px; height: 31px; margin-left: 2px; vertical-align: -6px; background: #a8c7ff; box-shadow: 0 0 9px rgba(168,199,255,.5); }
+
+      /* ============ replacement band: 26 head + 3 × 28 rows ============ */
+      .replacement { border-top: 1px solid #33353c; background: #18191d; }
+      .repl-head { height: 28px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border-bottom: 1px solid var(--line-soft); color: var(--faint); font-size: 10px; white-space: nowrap; }
+      .repl-title { color: #e3e5ea; font-size: 12px; font-weight: 600; }
+      .repl-count { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(232,200,75,.28); border-radius: 999px; padding: 0 6px; font-family: var(--mono); font-size: 9px; line-height: 17px; }
+      .repl-head .muted { color: #676c77; }
+      .repl-head .push { margin-left: auto; }
+      .hint-key { display: inline-flex; align-items: center; gap: 3px; color: #aeb2bd; }
+      .hint-key.primary { color: #f1e4ae; }
+      .kbd { display: inline-block; padding: 0 3px; border: 1px solid #454852; border-bottom-width: 1px; border-radius: 2px; color: #bfc3cc; font-family: var(--mono); font-size: 9px; line-height: 14px; background: rgba(255,255,255,.025); }
+      .ghost-btn { height: 20px; padding: 0 6px; border: 1px solid #343740; border-radius: 4px; color: #8b909c; font-size: 9px; background: transparent; line-height: 18px; }
+      .d-status { color: #aeb2bd; }
+      .d-status b { color: var(--amber); font-weight: 500; }
+      .repl-table-wrap { padding: 0 10px 1px; }
+      .repl-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+      .repl-table td { padding: 0; height: 30px; border-top: 1px solid #2a2c33; vertical-align: middle; }
+      .repl-table tr.row-a td { background: rgba(232,200,75,.045); border-top-color: rgba(232,200,75,.17); }
+      .repl-table tr.row-a td:first-child { box-shadow: inset 2px 0 0 var(--amber); border-radius: 4px 0 0 4px; }
+      .repl-table tr.row-a td:last-child { border-radius: 0 4px 4px 0; }
+      .slot { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 700; }
+      .slot.a { background: var(--amber); color: #1f1b0c; }
+      .slot.b { border: 1px solid rgba(223,143,63,.6); color: #df9a52; }
+      .slot.c { border: 1px solid rgba(223,102,97,.55); color: #df7772; }
+      .slot-cell { padding-left: 5px !important; }
+      .match-cell { padding: 0 7px !important; white-space: nowrap; overflow: hidden; }
+      .match-word { color: #f0f1f4; font-size: 14px; font-weight: 500; margin-right: 5px; }
+      .match-key { color: #828794; font-family: var(--mono); font-size: 9px; }
+      .row-current { margin-left: 4px; padding: 0 3px; border-radius: 2px; color: var(--amber); background: rgba(232,200,75,.12); font-family: var(--mono); font-size: 8px; line-height: 13px; vertical-align: 1px; }
+      .cand { width: 100%; height: 29px; display: flex; align-items: center; gap: 4px; padding: 0 7px; border: 0; background: transparent; color: #d5d8df; font-family: var(--ui); font-size: 14px; line-height: 1.2; text-align: left; white-space: nowrap; }
+      .cand .idx { color: #7f8490; font-family: var(--mono); font-size: 9px; min-width: 7px; }
+      .cand .word { color: #eceef2; }
+      .cand .tag-default { color: var(--amber); background: rgba(232,200,75,.12); border-radius: 2px; padding: 0 3px; font-family: var(--mono); font-size: 8px; line-height: 13px; margin-left: 1px; }
+      .cand .d { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 2px; background: var(--amber); color: #201c0d; font-family: var(--ui); font-size: 9px; font-weight: 700; line-height: 1; }
+      .cand.is-selected { background: rgba(232,200,75,.14); box-shadow: inset 0 0 0 1px rgba(232,200,75,.7); border-radius: 4px; }
+      .cand.is-selected .word { color: #fff8df; font-weight: 500; }
+      .cand.is-default .word { color: #f4edc8; }
+      .empty { padding: 0 8px; color: #555a65; font-size: 11px; }
+
+      /* ============ collapsed state ============ */
+      .app.collapsed .app-editor { height: 74px; }
+      .app.collapsed .app-top { border-bottom: 0; }
+      .collapsed-note { margin: 7px 0 0; color: var(--faint); font-size: 10px; line-height: 1.5; }
+      .collapsed-note b { color: #c3c6cf; font-weight: 500; }
+
+      /* ============ spec cards ============ */
+      .spec-grid { display: grid; grid-template-columns: 1.05fr 1.25fr 1fr; gap: 14px; margin-top: 18px; }
+      .spec { background: #191a1e; border: 1px solid var(--line); border-radius: 9px; padding: 13px 15px 12px; min-width: 0; }
+      .spec h3 { margin: 0 0 4px; color: #e0e2e8; font-size: 12px; font-weight: 600; }
+      .spec .en { color: var(--faint); font-family: var(--mono); font-size: 8px; letter-spacing: .08em; }
+      .spec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+      .spec p { margin: 0; color: #8d929e; font-size: 10px; line-height: 1.65; }
+      .spec p b { color: #c4c7d0; font-weight: 500; }
+      .stack { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+      .stack-row { display: flex; align-items: center; gap: 7px; font-size: 9px; color: #aeb2bd; }
+      .stack-row .label { width: 78px; flex: 0 0 auto; color: #777c88; font-family: var(--mono); font-size: 8px; }
+      .stack-row .bar { height: 15px; border-radius: 3px; background: #2a2c33; display: flex; align-items: center; padding: 0 6px; color: #b9bdc7; font-size: 8px; min-width: 30px; }
+      .stack-row .bar.amber { background: rgba(232,200,75,.16); color: var(--amber); }
+      .stack-row .bar.lav { background: rgba(170,164,232,.14); color: var(--lav); }
+      .stack-row .bar.teal { background: rgba(111,201,196,.11); color: var(--teal); }
+      .stack-row .rest { color: #656a76; font-family: var(--mono); font-size: 8px; }
+      .rule-list { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+      .rule { display: flex; gap: 6px; color: #9ca0ab; font-size: 10px; line-height: 1.55; }
+      .rule .dot { flex: 0 0 auto; width: 4px; height: 4px; margin-top: 5px; border-radius: 50%; background: #676c77; }
+      .rule b { color: #cdd0d7; font-weight: 500; }
+      .rule .tag { color: var(--amber); }
+      .spec-foot { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line-soft); color: #6e737f; font-size: 9px; line-height: 1.55; }
+      .page-foot { display: flex; justify-content: space-between; gap: 18px; margin-top: 14px; color: #5c606b; font-size: 9px; line-height: 1.6; }
+      .page-foot b { color: #8e929d; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <div class="board-head">
+        <div>
+          <div class="eyebrow">文本创作输入栈 · CONTRACT V2 · 完整紧凑方案 V5</div>
+          <h1>编辑器 · 完整紧凑方案</h1>
+          <p class="subtitle">
+            宽屏 1584px 示例<b>顶栏 32 / 编辑器 74 / 替换区 28 + 3×30 = 118</b> · 有命中总高约 <b>228px</b>，无命中自动收起约 <b>108px</b> · 13px 专注时行内提示 · 原 A/B/C 候选表横向展开 8 列
+          </p>
+        </div>
+        <div class="head-note">
+          设计讨论稿 / 非实现截图<br />
+          一个面板自适应宽度，纵向固定三行候选<br />
+          Token 单位、排序与撤销由内核保证
+        </div>
+      </div>
+
+      <div class="state-caption">
+        <span class="state-number">01</span>
+        <h2>有命中 · 完整状态（替换区 A/B/C 三行 + 8 个候选列横向铺开）</h2>
+        <span class="state-sub">顶栏 32px · 编辑器 74px · 替换区 120px（含边线）≈ 228px</span>
+        <div class="state-chips">
+          <span class="chip amber">全部 token 下划线</span>
+          <span class="chip lav">13px 行内第一替换项</span>
+          <span class="chip teal">原 A/B/C 候选表</span>
+          <span class="chip">无全局重绑</span>
+        </div>
+      </div>
+
+      <!-- ================= FULL COMPACT APP ================= -->
+      <div class="app">
+        <div class="app-top">
+          <div class="brand"><span class="brand-glyph">文</span>输入栈</div>
+          <span class="seg" aria-label="编辑模式"><span class="seg-item active">字符</span><span class="seg-item">Token</span></span>
+          <span class="seg" aria-label="错误模式"><span class="seg-item active lav">普通</span><span class="seg-item">高谬</span></span>
+          <span class="top-chip">Backspace：字符</span>
+          <span class="top-note"><b>Ctrl</b> 翻转<b>Shift</b> 选字符<b>Ctrl+Shift</b> 抓取<b>Alt</b>+A/D 保留</span>
+          <span class="top-push"></span>
+          <span class="top-help" title="帮助 / 快捷键">?</span>
+          <button class="btn-top" type="button">更多 ▾</button>
+          <button class="btn-top primary" type="button">Enter 出栈</button>
+        </div>
+
+        <div class="app-editor" aria-label="输入栈编辑器示意">
+          <span class="tok">夜色</span><span class="tok">慢慢</span><span class="tok">落下来</span><span class="tok sym">，</span><span class="tok selected">张三<span class="inline-hint"><span class="arrow">↗</span>张叁</span></span><span class="tok">看见</span><span class="tok">风</span><span class="tok">从</span><span class="tok">巷口</span><span class="tok">吹过来</span><span class="tok sym">，</span><span class="tok">他</span><span class="tok">听见</span><span class="tok">远处</span><span class="tok">传来</span><span class="tok">收摊</span><span class="tok">的</span><span class="tok">声音</span><span class="tok sym">，</span><span class="tok">他们</span><span class="tail"><span class="prot">慢</span><span class="prot">慢</span><span class="prot">走</span><span class="prot">吧</span></span><span class="tok sym">！？</span><span class="caret"></span>
+        </div>
+
+        <div class="replacement">
+          <div class="repl-head">
+            <span class="repl-title">替换</span><span class="repl-count">3 处命中</span>
+            <span class="muted">点击候选直接替换 · Ctrl+Z 撤销</span>
+            <span class="push"></span>
+            <span class="hint-key primary"><span class="kbd">F7</span> 替换为「张叁」</span>
+            <span class="hint-key"><span class="kbd">F4</span> 下一候选</span>
+            <span class="hint-key"><span class="kbd">Shift+F4</span> 上一候选</span>
+            <span class="d-status"><span class="kbd">D</span> = <b>她</b></span>
+            <span class="ghost-btn">设为全局别名默认</span>
+          </div>
+          <div class="repl-table-wrap">
+            <table class="repl-table" aria-label="替换候选表">
+              <colgroup>
+                <col style="width:34px" />
+                <col style="width:170px" />
+                <col /><col /><col /><col /><col /><col /><col /><col />
+              </colgroup>
+              <tbody>
+                <tr class="row-a">
+                  <td class="slot-cell"><span class="slot a">A</span></td>
+                  <td class="match-cell"><span class="match-word">张三</span><span class="match-key">zhang,san</span><span class="row-current">当前</span></td>
+                  <td><button class="cand is-default" type="button"><span class="idx">1</span><span class="word">张三</span><span class="tag-default">默认</span></button></td>
+                  <td><button class="cand is-selected" type="button"><span class="idx">2</span><span class="word">张叁</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">3</span><span class="word">張三</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">4</span><span class="word">張叁</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">5</span><span class="word">章三</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">6</span><span class="word">彰三</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">7</span><span class="word">樟三</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">8</span><span class="word">璋三</span></button></td>
+                </tr>
+                <tr>
+                  <td class="slot-cell"><span class="slot b">B</span></td>
+                  <td class="match-cell"><span class="match-word">他</span><span class="match-key">ta</span></td>
+                  <td><button class="cand" type="button"><span class="idx">1</span><span class="word">他</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">2</span><span class="word">她</span><span class="d">D</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">3</span><span class="word">它</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">4</span><span class="word">祂</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">5</span><span class="word">牠</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">6</span><span class="word">怹</span></button></td>
+                  <td><span class="empty">空</span></td>
+                  <td><span class="empty">空</span></td>
+                </tr>
+                <tr>
+                  <td class="slot-cell"><span class="slot c">C</span></td>
+                  <td class="match-cell"><span class="match-word">他们</span><span class="match-key">ta,men</span></td>
+                  <td><button class="cand" type="button"><span class="idx">1</span><span class="word">他们</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">2</span><span class="word">她们</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">3</span><span class="word">它们</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">4</span><span class="word">祂们</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">5</span><span class="word">牠们</span></button></td>
+                  <td><button class="cand" type="button"><span class="idx">6</span><span class="word">怹们</span></button></td>
+                  <td><span class="empty">空</span></td>
+                  <td><span class="empty">空</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="state-caption" style="margin-top:15px">
+        <span class="state-number" style="border-color: rgba(170,164,232,.55); color: var(--lav)">02</span>
+        <h2>无命中 · 自动收起替换区（只留顶栏 + 编辑器）</h2>
+        <span class="state-sub">高度约 108px；没有空表、没有空白占位、没有“空”网格</span>
+        <div class="state-chips">
+          <span class="chip lav">不挤占纵向空间</span>
+          <span class="chip">出现候选时再展开</span>
+        </div>
+      </div>
+
+      <div class="app collapsed" aria-label="无命中收起状态">
+        <div class="app-top">
+          <div class="brand"><span class="brand-glyph">文</span>输入栈</div>
+          <span class="seg"><span class="seg-item active">字符</span><span class="seg-item">Token</span></span>
+          <span class="seg"><span class="seg-item active lav">普通</span><span class="seg-item">高谬</span></span>
+          <span class="top-chip">Backspace：字符</span>
+          <span class="top-note"><b>Ctrl</b> 翻转<b>Shift</b> 选字符<b>Ctrl+Shift</b> 抓取<b>Alt</b>+A/D 保留</span>
+          <span class="top-push"></span>
+          <span class="top-help">?</span>
+          <button class="btn-top" type="button">更多 ▾</button>
+          <button class="btn-top primary" type="button">Enter 出栈</button>
+        </div>
+        <div class="app-editor" aria-label="无命中时的编辑器">
+          <span class="tok">夜色</span><span class="tok">慢慢</span><span class="tok">落下来</span><span class="tok sym">，</span><span class="tok">风</span><span class="tok">从</span><span class="tok">巷口</span><span class="tok">吹过来</span><span class="tok sym">，</span><span class="tok">远处</span><span class="tok">传来</span><span class="tok">收摊</span><span class="tok">的</span><span class="tok">声音</span><span class="tok sym">，</span><span class="tail"><span class="prot">慢</span><span class="prot">慢</span><span class="prot">走</span><span class="prot">吧</span></span><span class="tok sym">！？</span><span class="caret"></span>
+        </div>
+      </div>
+
+      <!-- ================= SPEC CARDS ================= -->
+      <div class="spec-grid">
+        <section class="spec">
+          <div class="spec-head"><h3>纵向预算 · 尽量压小</h3><span class="en">VERTICAL BUDGET</span></div>
+          <div class="stack">
+            <div class="stack-row"><span class="label">顶栏</span><span class="bar" style="width:70px">32</span><span class="rest">模式 · 状态 · Enter/更多</span></div>
+            <div class="stack-row"><span class="label">编辑器</span><span class="bar lav" style="width:120px">74</span><span class="rest">单行；预留 13px 提示位</span></div>
+            <div class="stack-row"><span class="label">替换头</span><span class="bar amber" style="width:72px">28</span><span class="rest">title / F键 / D / 默认</span></div>
+            <div class="stack-row"><span class="label">候选表</span><span class="bar teal" style="width:108px">3 × 30 = 90</span><span class="rest">固定 A/B/C 三行</span></div>
+          </div>
+          <div class="spec-foot">有命中总高约 <b>228px</b>；无命中移除替换区约 <b>108px</b>。候选数增加只横向扩展，不增行高；不使用独立底部控制条。</div>
+        </section>
+
+        <section class="spec">
+          <div class="spec-head"><h3>横向容量 · 左右放很多</h3><span class="en">HORIZONTAL CAPACITY</span></div>
+          <div class="rule-list">
+            <div class="rule"><span class="dot"></span><span><b>命中列固定 170px</b>（当前文本 + 拼音键 + 当前标记）；A/B/C 只占 34px 槽位列。</span></div>
+            <div class="rule"><span class="dot"></span><span><b>候选列等宽自适应</b>：1584px 可放 <span class="tag">8 列</span>；1266px 约 <span class="tag">6 列</span>；更宽继续增加；超过宽度时横向滚动，<b>不增加行数/高度</b>。</span></div>
+            <div class="rule"><span class="dot"></span><span>候选格仍是原格式的 <b>1 / 2 / 3… 编号 + 文字 + 默认/D</b>；空位只保留极淡的“空”。</span></div>
+            <div class="rule"><span class="dot"></span><span>控件全部收进顶栏与替换头一行；不再堆叠“↑选候选 / ↓替换”等按钮。</span></div>
+          </div>
+          <div class="spec-foot">顶部状态与替换提示共用一行；宽屏可把候选铺满；窄屏只缩候选列数，不挤编辑器。</div>
+        </section>
+
+        <section class="spec">
+          <div class="spec-head"><h3>操作 · 收起与提示</h3><span class="en">INTERACTION</span></div>
+          <div class="rule-list">
+            <div class="rule"><span class="dot"></span><span><b>点击候选 = 直接替换</b>（IME 式；Ctrl+Z 撤销）；F4 / Shift+F4 / F7 只是可选加速。</span></div>
+            <div class="rule"><span class="dot"></span><span><b>Enter 出栈</b> 在顶栏；不用于候选；字符/Token 与普通/高谬是紧凑分段控件。</span></div>
+            <div class="rule"><span class="dot"></span><span><b>行内第一替换项</b>默认 13px，可缩放；仅光标在匹配内/hover 时出现，不占固定行高（已预留 13px 提示位）。</span></div>
+            <div class="rule"><span class="dot"></span><span><b>Alt+A/D 保留</b>，不占任何控件；<b>Alt+↑/↓</b> 原生行移动；全部操作 Webview 本地，无全局重绑。</span></div>
+          </div>
+          <div class="spec-foot">本图是完整布局提案：先确定高度预算与候选列数；具体视觉细节可按此实现。</div>
+        </section>
+      </div>
+
+      <div class="page-foot">
+        <div><b>CONTRACT V2 · V5 完整紧凑方案</b> · 设计讨论稿 / 非实现截图 · 以 CONTRACT_V2.md 为准</div>
+        <div>宽屏示例 1584px · 自适应候选列 · 无命中收起 · 全部主操作仅在输入栈 Webview 聚焦时生效</div>
+      </div>
+    </div>
+  </body>
+</html>

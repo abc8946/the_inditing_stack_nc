@@ -1,0 +1,143 @@
+{
+  "version": "V12",
+  "status": "design-final / interactive-prototype-only; not wired to formal extension or kernel",
+  "source": "design/editor-prototype-v12.html",
+  "spec": "UI_V12_SPEC.md",
+  "contract": "CONTRACT_V2.md",
+  "colors": {
+    "page": "#0e0f12",
+    "app": "#1c1d21",
+    "editor": "#1d1e22",
+    "panel": "#18191d",
+    "hintBar": "#17181c",
+    "line": "#363840",
+    "lineSoft": "#2a2c33",
+    "text": "#dadce2",
+    "textBright": "#f0f1f4",
+    "muted": "#9498a4",
+    "faint": "#6e737f",
+    "amber": "#e8c84b",
+    "amberRgb": [232, 200, 75],
+    "amberSoft10": "rgba(232,200,75,.10)",
+    "amberSoft06": "rgba(232,200,75,.06)",
+    "lavender": "#aaa4e8",
+    "lavenderSoft": "rgba(170,164,232,.10)",
+    "selectionBlue": "#7bb8ff",
+    "enter": {
+      "background": "#263a55",
+      "border": "#3c5678",
+      "text": "#d7e3f5"
+    },
+    "eyebrowRed": "#df6661"
+  },
+  "colorRules": {
+    "default": "vivid stroke + high-transparency same-hue fill + light text; no large solid vivid blocks",
+    "activeCandidate": "1px amber border + about 6% tint; index stays muted, never solid amber",
+    "solidAmberOnly": ["current-hit A slot badge", "current-hit A badge in hit summary"],
+    "enter": "dark blue low-key; no yellow, no glow",
+    "avoid": ["global desaturation / filter look", "V8 #cdbb80", "V9 #d6aa66", "large solid yellow blocks", "highlighted candidate index"],
+    "restore": "vivid amber #e8c84b"
+  },
+  "typography": {
+    "editorFontPx": 24,
+    "editorLineHeight": 1.3,
+    "editorSingleLineNoWrap": true,
+    "inlineHintFontPx": 13,
+    "inlineHintScalable": true,
+    "inlineHintContent": "selected candidate if different from current text, else first candidate different from current text",
+    "candidateFontPx": 13,
+    "uiFontFamily": "\"Microsoft YaHei\", \"Segoe UI\", sans-serif",
+    "monoFontFamily": "\"Cascadia Mono\", \"Consolas\", \"Microsoft YaHei\", monospace"
+  },
+  "modes": {
+    "novice": {
+      "topBarPx": 30,
+      "topBarContent": "text hints only; no buttons; prefix '提示'",
+      "editorPx": 56,
+      "bottomPx": 112,
+      "bordersPx": 2,
+      "totalPx": 200,
+      "candidateHeaderPx": 26,
+      "candidateRowPx": 28,
+      "functionHeaderPx": 26,
+      "functionRowsPx": 28
+    },
+    "advanced": {
+      "topBarPx": 0,
+      "editorPx": 56,
+      "bottomPx": 96,
+      "bordersPx": 2,
+      "totalPx": 154,
+      "candidateHeaderPx": 0,
+      "candidateRowPx": 32,
+      "functionPanel": "reverse-L: top arm 26px + right column 70px; interior deliberate whitespace",
+      "functionColumnRows": ["F4/Shift+F4 candidates", "F7 replace", "bottom row: pronoun button + Enter out-of-stack"]
+    },
+    "fixedWithinMode": true,
+    "heightChangeOnlyOnExplicitModeSwitch": true
+  },
+  "bottomSplit": {
+    "candidate": "3fr",
+    "functions": "5fr",
+    "prototypeWidthPx": 1584,
+    "measuredCandidatePx": 593,
+    "measuredFunctionsPx": 989
+  },
+  "candidateTable": {
+    "rows": ["A", "B", "C"],
+    "columns": 3,
+    "format": "index + candidate text + outlined '默认' tag when default",
+    "selectedCandidate": "1px amber border + about 6% same-hue tint + brighter text; index muted",
+    "slot": "A solid amber for current hit; B/C outlined",
+    "overflow": "4th+ candidates scroll horizontally inside the left candidate pane; no height growth, never enter right pane"
+  },
+  "pronounButton": {
+    "replaces": "D badges, D=she status, set-global-alias-default button",
+    "label": "current default pronoun glyph",
+    "initial": "他",
+    "cycle": ["他", "她", "它"],
+    "behavior": "click cycles active default; B-row default tag follows; prototype push undo history",
+    "positions": {
+      "novice": "bottom entry row of right function panel, immediately left of Enter; 25x23px",
+      "advanced": "bottom row of reverse-L right column, left of Enter keycap; 22x18px"
+    },
+    "style": "outlined warm tint, single glyph, small cycle mark; not solid amber",
+    "notIn": ["top hint bar", "right header", "reverse-L top arm", "candidate badge"]
+  },
+  "inlineHint": {
+    "placement": "above matched token (never below; below interferes with underline)",
+    "reserved": "editor top padding 22px",
+    "fontPx": 13,
+    "visible": "only current focused match; prototype reveals via clicking match token; hover support not separately implemented in prototype",
+    "arrow": "↗",
+    "noLayoutShift": true
+  },
+  "controls": {
+    "suitesPersistentRight": ["字符/Token", "普通/高谬", "Backspace：字符"],
+    "suitesPlacement": "top strip of right function panel in both modes; never in navigation bar",
+    "enter": "dark blue #263a55 / border #3c5678 / text #d7e3f5; low-key; not yellow",
+    "f7": "outlined/tinted amber; not solid",
+    "candidateClick": "direct replace (prototype)",
+    "f4": "next/prev candidate selection (Shift+F4 previous)",
+    "f7Key": "replace active selected candidate",
+    "ctrlZ": "undo in prototype memory only",
+    "f2": "toggle edit mode (prototype/optional)",
+    "f3": "toggle error mode (prototype/optional)",
+    "esc": "prototype closes modal or shows toast; host-availability measured but semantics not frozen",
+    "enterAction": "out-of-stack only; never substitute candidate",
+    "noArrowCandidate": true
+  },
+  "tokenUnderlines": {
+    "word": "continuous 2px lavender solid",
+    "symbol": "continuous 2px amber solid; consecutive arbitrary symbols incl spaces form one token",
+    "protectedFour": "2px dashed lavender, each protected single-character token separately",
+    "selection": "blue/lavender background overlay; separate from token type"
+  },
+  "prototypeOnly": {
+    "inMemoryUndo": true,
+    "demoToast": true,
+    "reviewToolbar": ["新手完整模式", "进阶模式", "重置示例"],
+    "notWired": ["src/ui/formal", "KernelCommand", "StateSessionHost", "VS Code host", "kernel"],
+    "notImplementedInPrototype": ["hover-triggered hint", "4th+ candidate overflow", "responsive widths", "high-miss/window/fence/Y1", "real keyboard IME", "product mode-switch entry", "keyboard pronoun switcher"]
+  }
+}

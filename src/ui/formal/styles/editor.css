@@ -1,0 +1,154 @@
+.editor-viewport {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4d53 transparent;
+}
+
+.editor-stage {
+  position: relative;
+  min-height: 100%;
+}
+
+.editor-underlay {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+
+.underlay-box {
+  position: absolute;
+  pointer-events: none;
+}
+
+.underlay-box.fence {
+  border-radius: 2px;
+}
+
+.underlay-box.fence.open {
+  background: var(--fence-open-fill);
+}
+
+.underlay-box.fence.window {
+  background-color: var(--fence-window-base);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--fence-window-line) 0,
+    var(--fence-window-line) var(--fence-hatch-width),
+    transparent var(--fence-hatch-width),
+    transparent var(--fence-hatch-step)
+  );
+}
+
+.underlay-box.hit {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.underlay-box.hit.focus {
+  background: rgba(255, 255, 255, 0.105);
+  box-shadow:
+    inset 2px 0 0 rgba(255, 255, 255, 0.34),
+    inset -2px 0 0 rgba(255, 255, 255, 0.34);
+}
+
+.underlay-box.hit.focus.hit-start {
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.34);
+}
+
+.underlay-box.hit.focus.hit-end {
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.34);
+}
+
+.underlay-box.hit.focus.hit-start.hit-end {
+  box-shadow:
+    inset 2px 0 0 rgba(255, 255, 255, 0.34),
+    inset -2px 0 0 rgba(255, 255, 255, 0.34);
+}
+
+/* Pending old draft in a high-miss processing window. The text stays in the
+   frame until the window is finalized, so the overlay renders its deletion
+   line without rebuilding the editable text DOM. */
+.underlay-box.old-draft::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1.5px;
+  background: rgba(223, 102, 97, 0.9);
+  content: "";
+}
+
+/* Lower old-draft text contrast without changing the editable DOM structure.
+   The red strike line is supplied by the underlay boxes above. */
+::highlight(text-input-stack-old-draft) {
+  color: #a2a5ac;
+}
+
+/* Keep the token underline for old draft, but let it recede. */
+.editor-content .tok.old-token::after {
+  opacity: 0.45;
+}
+
+.editor-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  color: #d8d8d8;
+  font-family: var(--ui);
+  font-size: 24px;
+  line-height: 44px;
+  letter-spacing: 0.005em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  outline: none;
+  caret-color: #e6e6e6;
+  cursor: text;
+}
+
+.editor-content.caret-red {
+  caret-color: var(--cursor-red);
+}
+
+.editor-content .tok {
+  position: relative;
+  --underline: var(--teal);
+}
+
+.editor-content .tok.tone-a {
+  --underline: var(--teal);
+}
+
+.editor-content .tok.tone-b {
+  --underline: var(--indigo);
+}
+
+.editor-content .tok::after {
+  position: absolute;
+  right: 3px;
+  bottom: -7px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--underline);
+  content: "";
+}
+
+.editor-content .tok.protected::after {
+  display: none;
+}
+
+.editor-content .gap {
+  color: #cfcfcf;
+}
+
+.editor-pane.is-composing .editor-underlay,
+.editor-pane.is-composing .tok::after {
+  opacity: 0;
+}
+
+.editor-pane.is-composing .editor-content::selection {
+  background: transparent;
+}

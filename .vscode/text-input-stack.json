@@ -1,0 +1,6 @@
+{
+  "zhang,san": { "targets": ["张三", "张叁"] },
+  "ta": { "kind": "alias", "targets": ["他", "她", "它"] },
+  "ta,men": { "targets": ["他们", "她们", "它们"] },
+  "hao,de": { "targets": ["好的", "好得"] }
+}

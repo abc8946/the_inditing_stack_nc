@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文本创作输入栈 · 编辑器与按键 V2 效果示意</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #0c0d0f;
+        --card: #191a1d;
+        --stage: #1d1e22;
+        --line: #34363c;
+        --line-soft: #282a2f;
+        --text: #d9dbe0;
+        --muted: #9498a3;
+        --faint: #666b75;
+        --ink: #f2f2f4;
+        --red: #df6661;
+        --indigo: #aaa4e8;
+        --indigo-soft: rgba(170, 164, 232, 0.16);
+        --amber: #e8c84b;
+        --amber-soft: rgba(232, 200, 75, 0.11);
+        --amber-line: rgba(232, 200, 75, 0.5);
+        --teal: #63c2bd;
+        --teal-soft: rgba(99, 194, 189, 0.12);
+        --blue-sel: #7bb8ff;
+        --blue-sel-soft: rgba(123, 184, 255, 0.2);
+        --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+        --ui: "Microsoft YaHei", "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; background: var(--page); }
+      body { color: var(--text); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
+
+      .board {
+        width: 1680px;
+        min-height: 900px;
+        padding: 40px 52px 38px;
+        background:
+          radial-gradient(950px 420px at 46% -10%, rgba(114, 92, 170, 0.23), transparent 68%),
+          radial-gradient(760px 380px at 96% 112%, rgba(160, 112, 55, 0.12), transparent 72%),
+          linear-gradient(180deg, #121316 0%, #0c0d0f 100%);
+      }
+
+      /* ---------- header ---------- */
+      .board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+      .eyebrow { margin-bottom: 7px; color: var(--red); font-size: 11px; letter-spacing: 0.18em; font-family: var(--mono); }
+      h1 { margin: 0; color: var(--ink); font-size: 29px; font-weight: 600; letter-spacing: 0.01em; }
+      .subtitle { margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .subtitle b { color: #c7c9d0; font-weight: 500; }
+      .head-note { flex: 0 0 auto; padding-bottom: 3px; color: var(--faint); font-size: 11px; line-height: 1.8; text-align: right; font-family: var(--mono); }
+
+      /* ---------- state caption ---------- */
+      .state-caption { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-height: 22px; }
+      .state-number {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 25px; height: 19px; border: 1px solid rgba(232, 200, 75, 0.6); border-radius: 4px;
+        color: var(--amber); font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em;
+      }
+      .state-caption h2 { margin: 0; color: #d8dae0; font-size: 13px; font-weight: 500; }
+      .state-caption .state-sub { color: var(--faint); font-size: 11px; margin-left: 4px; }
+      .state-chips { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+
+      .chip {
+        display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+        border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+        background: rgba(255,255,255,0.025); font-size: 10px; line-height: 1.4; white-space: nowrap;
+        font-family: var(--mono);
+      }
+      .chip.amber { color: var(--amber); border-color: rgba(232, 200, 75, 0.42); background: var(--amber-soft); }
+      .chip.indigo { color: var(--indigo); border-color: rgba(170, 164, 232, 0.35); background: var(--indigo-soft); }
+      .chip.teal { color: var(--teal); border-color: rgba(99, 194, 189, 0.35); background: var(--teal-soft); }
+      .chip.red { color: var(--red); border-color: rgba(223, 102, 97, 0.35); background: rgba(223, 102, 97, 0.08); }
+
+      /* ---------- main stage ---------- */
+      .stage {
+        border: 1px solid #3b3d45; border-radius: 12px; background: var(--stage);
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
+        overflow: visible;
+      }
+      .stage-top {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 22px; border-bottom: 1px solid var(--line-soft);
+        background: rgba(255,255,255,0.018); border-radius: 12px 12px 0 0;
+      }
+      .mode-groups { display: flex; align-items: center; gap: 8px; }
+      .seg { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(0,0,0,0.13); }
+      .seg-item { padding: 3px 10px; border-radius: 6px; color: var(--faint); font-size: 11px; line-height: 1.4; white-space: nowrap; }
+      .seg-item.active { color: #15161a; background: var(--amber); font-weight: 600; }
+      .seg-item.active.indigo { background: var(--indigo); color: #15151d; }
+      .seg-divider { width: 1px; height: 20px; background: var(--line-soft); margin: 0 4px; }
+      .stage-hints { display: flex; align-items: center; gap: 14px; color: var(--faint); font-size: 11px; }
+      .stage-hints b { color: #c9ccd5; font-weight: 500; }
+      .stage-hints .dot { width: 3px; height: 3px; border-radius: 50%; background: #535762; }
+
+      .editor {
+        padding: 50px 30px 25px; min-height: 132px;
+        font-size: 31px; font-weight: 400; line-height: 1.38; letter-spacing: 0.005em;
+        color: #e1e2e6; white-space: nowrap; overflow: visible;
+      }
+      .tok { position: relative; display: inline-block; padding-bottom: 6px; border-bottom: 2px solid rgba(170, 164, 232, 0.78); vertical-align: baseline; }
+      .tok.sym {
+        display: inline-block; margin: 0 1px; padding-bottom: 6px;
+        border-bottom: 2px solid rgba(232, 200, 75, 0.84);
+        color: var(--amber); font-size: 29px; line-height: inherit;
+      }
+      .tok.selected {
+        border-bottom-color: var(--blue-sel); border-bottom-width: 2px;
+        padding: 2px 4px 6px; margin: 0 -4px;
+        border-radius: 4px 4px 2px 2px; background: rgba(123, 184, 255, 0.20); color: #f4f8ff;
+        box-shadow: inset 0 0 0 1px rgba(123, 184, 255, 0.55);
+      }
+      .inline-hint {
+        position: absolute; left: 50%; top: -33px; transform: translateX(-50%);
+        padding: 2px 7px 3px; border-radius: 5px;
+        background: rgba(20, 21, 25, 0.97); border: 1px solid rgba(232, 200, 75, 0.42);
+        color: #e8c84b; font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+        font-size: 13px; font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap;
+        box-shadow: 0 3px 9px rgba(0, 0, 0, 0.28);
+      }
+      .inline-hint::after {
+        content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 5px;
+        background: rgba(232, 200, 75, 0.42); transform: translateX(-50%);
+      }
+      .inline-hint .arrow { margin-right: 3px; color: #b9a64f; font-family: var(--mono); font-size: 10px; }
+      .tail-zone { position: relative; display: inline-block; }
+      .tail-zone .protected {
+        display: inline-block; padding-bottom: 6px; margin: 0 1px;
+        border-bottom: 2px dashed rgba(170, 164, 232, 0.92);
+      }
+      .tail-zone::before {
+        content: "末尾四字 · 受保护单字符 Token（断开下划线）";
+        position: absolute; left: 50%; top: -31px; transform: translateX(-50%);
+        color: #8a8e99; font-size: 10px; line-height: 1; white-space: nowrap; font-family: var(--mono);
+      }
+      .caret {
+        display: inline-block; width: 2px; height: 35px; margin-left: 3px; vertical-align: -7px;
+        background: #a8c7ff; box-shadow: 0 0 11px rgba(168, 199, 255, 0.55);
+      }
+      .editor-foot {
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        padding: 11px 22px 12px; border-top: 1px solid var(--line-soft);
+        color: var(--faint); font-size: 11px; border-radius: 0 0 12px 12px; background: rgba(0,0,0,0.09);
+      }
+      .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+      .legend-swatch { display: inline-block; width: 21px; height: 10px; border-radius: 2px; }
+      .legend-swatch.word { border-bottom: 2px solid rgba(170,164,232,.8); height: 8px; width: 17px; }
+      .legend-swatch.sym { border-bottom: 2px solid rgba(232,200,75,.84); background: transparent; height: 8px; width: 17px; }
+      .legend-swatch.sel { background: rgba(123,184,255,.25); border: 1px solid rgba(123,184,255,.55); }
+      .legend-swatch.prot { border-bottom: 2px dashed rgba(170,164,232,.92); background: transparent; height: 8px; width: 21px; }
+      .editor-foot .foot-push { margin-left: auto; }
+
+      /* ---------- lower grid ---------- */
+      .lower { display: grid; grid-template-columns: 1.43fr 1fr 1fr; gap: 16px; margin-top: 19px; align-items: stretch; }
+      .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 14px; min-width: 0; }
+      .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+      .panel-title { margin: 0; color: #e0e2e8; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }
+      .panel-en { color: var(--faint); font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; }
+      .panel-desc { margin: -5px 0 11px; color: var(--faint); font-size: 11px; line-height: 1.6; }
+
+      /* grab examples */
+      .grab-example { padding: 8px 0 9px; border-top: 1px solid var(--line-soft); }
+      .grab-example:first-of-type { border-top: 0; padding-top: 0; }
+      .ex-label { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--faint); font-size: 10px; font-family: var(--mono); }
+      .ex-label .n { color: var(--amber); }
+      .ex-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 17px; line-height: 1.7; color: #dcdee4; white-space: nowrap; }
+      .ex-line .w { border-bottom: 1.5px solid rgba(170,164,232,.68); padding-bottom: 1px; }
+      .ex-line .s {
+        display: inline-block; padding: 0 1px 1px; border-bottom: 1.5px solid rgba(232,200,75,.8);
+        color: var(--amber); font-size: 15px; line-height: 1.35;
+      }
+      .ex-line .block {
+        display: inline-flex; align-items: center; padding: 2px 5px; border-radius: 4px;
+        background: rgba(123,184,255,.17); box-shadow: inset 0 0 0 1px rgba(123,184,255,.38);
+      }
+      .ex-line .block .w { border-bottom-color: transparent; }
+      .ex-line .moved {
+        display: inline-flex; align-items: center; padding: 0 4px; border-radius: 4px;
+        background: rgba(123,184,255,.16); box-shadow: inset 0 0 0 1px rgba(123,184,255,.32);
+      }
+      .ex-line .moved .w { border-bottom-color: transparent; }
+      .ex-line .arrow { color: #5e6370; font-family: var(--mono); font-size: 15px; }
+      .ex-line .step { color: var(--amber); font-family: var(--mono); font-size: 10px; }
+      .ex-line .after { color: #f0f0f2; }
+      .ex-note { margin-top: 3px; color: var(--faint); font-size: 10px; line-height: 1.55; }
+      .ex-note b { color: #aeb2be; font-weight: 500; }
+
+      /* key table */
+      .key-table { width: 100%; border-collapse: separate; border-spacing: 0 4px; margin-top: 2px; }
+      .key-table th { padding: 0 5px 3px; color: var(--faint); font-size: 10px; font-weight: 500; text-align: left; }
+      .key-table th:first-child { width: 62px; }
+      .key-table td { padding: 6px 6px; background: rgba(255,255,255,0.025); font-size: 11px; color: #b9bdc8; }
+      .key-table td:first-child { border-radius: 5px 0 0 5px; color: var(--muted); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+      .key-table td:last-child { border-radius: 0 5px 5px 0; }
+      .key-table .mode-head { color: #d4d6de; }
+      .key-table .em { color: var(--amber); font-weight: 600; }
+      .key-table .em-indigo { color: var(--indigo); font-weight: 600; }
+      .key-table tr.hl td { background: rgba(232, 200, 75, 0.065); }
+      .key-table tr.hl td:first-child { color: var(--amber); }
+      .key-table tr.sel td { background: rgba(99, 194, 189, 0.055); }
+      .key-table tr.sel td:first-child { color: var(--teal); }
+      .key-rules { display: flex; flex-direction: column; gap: 5px; margin-top: 9px; color: var(--faint); font-size: 10px; line-height: 1.55; }
+      .key-rules span b { color: #c6c9d2; font-weight: 500; }
+
+      /* token legend + notes */
+      .legend-list { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+      .legend-row { display: flex; align-items: center; gap: 9px; color: #bfc2cc; font-size: 11px; line-height: 1.5; }
+      .legend-row .sample { flex: 0 0 auto; min-width: 46px; text-align: center; }
+      .legend-row .sample.w { border-bottom: 1.5px solid rgba(170,164,232,.75); padding-bottom: 1px; color: #e5e6ea; font-size: 14px; }
+      .legend-row .sample.s { border-bottom: 2px solid rgba(232,200,75,.84); padding: 0 2px 2px; color: var(--amber); font-size: 14px; }
+      .legend-row .sample.prot { border-bottom: 2px dashed rgba(170,164,232,.92); padding-bottom: 2px; color: #d3d5dc; font-size: 14px; }
+      .legend-row .sample.space { border-bottom: 2px solid rgba(232,200,75,.84); padding: 0 5px 2px; color: var(--amber); font-size: 12px; }
+      .legend-note { margin: 8px 0 0; color: var(--faint); font-size: 10px; line-height: 1.65; }
+      .legend-note b { color: #bfc3ce; font-weight: 500; }
+      .status-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+      .status-row .chip { font-size: 9px; padding: 2px 6px; }
+      .reserved { margin-top: 9px; padding: 7px 8px; border-left: 2px solid rgba(223,102,97,.55); background: rgba(223,102,97,.055); color: #a6a9b2; font-size: 10px; line-height: 1.6; }
+      .reserved b { color: #e7c7c4; font-weight: 500; }
+
+      .footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 15px; color: #5c606a; font-size: 10px; line-height: 1.7; }
+      .footer b { color: #8e929d; font-weight: 500; }
+      .kbd { display: inline-block; padding: 0 4px; border: 1px solid #454852; border-bottom-width: 2px; border-radius: 3px; color: #c2c5cd; font-family: var(--mono); font-size: 9px; line-height: 1.5; }
+
+      /* ---------- replacement panel ---------- */
+      .repl-stage {
+        margin-top: 0; border: 1px solid #3b3d45; border-radius: 12px; overflow: hidden;
+        background: linear-gradient(180deg, #1b1c20 0%, #17181b 100%);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+      }
+      .repl-head {
+        display: flex; align-items: center; gap: 10px; padding: 11px 20px;
+        border-bottom: 1px solid var(--line-soft); background: rgba(255,255,255,0.018);
+      }
+      .repl-glyph {
+        display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+        border-radius: 6px; background: rgba(232,200,75,.12); border: 1px solid rgba(232,200,75,.35);
+        color: var(--amber); font-family: var(--mono); font-size: 14px; line-height: 1;
+      }
+      .repl-title { color: #eceef2; font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
+      .repl-count { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(232,200,75,.3); border-radius: 999px; padding: 2px 8px; font-size: 10px; font-family: var(--mono); }
+      .repl-head-hint { margin-left: auto; color: var(--faint); font-size: 10px; display: flex; align-items: center; gap: 8px; }
+      .repl-body { display: grid; grid-template-columns: 1.62fr 1fr; gap: 14px; padding: 13px 18px 14px; }
+      .focus-card {
+        border: 1px solid rgba(232,200,75,.28); border-radius: 10px; padding: 13px 15px 11px;
+        background: linear-gradient(180deg, rgba(232,200,75,.055), rgba(255,255,255,.012));
+      }
+      .focus-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .slot-badge {
+        display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: 0 0 auto;
+        border-radius: 5px; font-family: var(--mono); font-size: 10px; font-weight: 700;
+      }
+      .slot-badge.a { background: var(--amber); color: #201c0d; }
+      .slot-badge.b { border: 1px solid rgba(223,143,63,.65); color: #df9a52; }
+      .slot-badge.c { border: 1px solid rgba(223,102,97,.55); color: #df7772; }
+      .focus-kicker { color: var(--faint); font-size: 10px; font-family: var(--mono); letter-spacing: 0.04em; }
+      .focus-source { color: #f2f3f5; font-size: 25px; font-weight: 600; line-height: 1.2; letter-spacing: 0.01em; }
+      .focus-key { color: #8f93a0; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border: 1px solid #343740; border-radius: 4px; background: rgba(0,0,0,.15); }
+      .focus-label { margin-left: auto; color: var(--amber); font-size: 10px; white-space: nowrap; }
+      .cand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
+      .cand-chip {
+        display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 7px;
+        border: 1px solid #3d4048; border-radius: 7px; background: rgba(255,255,255,.025);
+        color: #d6d8df; font-family: var(--ui); font-size: 16px; line-height: 1.2; white-space: nowrap;
+      }
+      .cand-chip .mini-tag { font-size: 9px; line-height: 1.2; padding: 1px 4px; border-radius: 4px; background: rgba(255,255,255,.06); color: #9da1ab; font-family: var(--mono); }
+      .cand-chip.is-default { border-color: rgba(232,200,75,.32); }
+      .cand-chip.is-default .mini-tag { color: var(--amber); background: rgba(232,200,75,.10); }
+      .cand-chip.is-selected {
+        color: #fff9e7; border-color: var(--amber); background: rgba(232,200,75,.15);
+        box-shadow: 0 0 0 1px rgba(232,200,75,.2), inset 0 0 20px rgba(232,200,75,.05);
+      }
+      .cand-chip.is-selected .mini-tag { color: #28220c; background: var(--amber); font-weight: 700; }
+      .focus-foot { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,.08); color: var(--faint); font-size: 10px; }
+      .focus-foot .apply-hint { margin-left: auto; color: var(--amber); font-size: 10px; white-space: nowrap; }
+      .focus-foot .apply-hint b { font-weight: 600; }
+      .other-card { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 13px 9px; background: rgba(0,0,0,.10); min-width: 0; }
+      .other-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+      .other-head h4 { margin: 0; color: #c8cbd3; font-size: 11px; font-weight: 500; }
+      .other-head span { color: var(--faint); font-family: var(--mono); font-size: 9px; letter-spacing: .06em; }
+      .other-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.055); min-width: 0; flex-wrap: wrap; }
+      .other-source { color: #e3e4e8; font-size: 14px; font-weight: 500; }
+      .other-key { color: #858a96; font-family: var(--mono); font-size: 9px; margin-right: 1px; }
+      .mini-chip { padding: 2px 6px; border: 1px solid #393c44; border-radius: 5px; color: #bfc2cc; font-size: 11px; line-height: 1.45; white-space: nowrap; }
+      .mini-chip.is-default { border-color: rgba(232,200,75,.30); color: var(--amber); background: rgba(232,200,75,.07); }
+      .empty-mini { margin-top: 5px; padding: 8px 9px; border: 1px dashed #3d4048; border-radius: 7px; color: #737986; font-size: 10px; line-height: 1.55; }
+      .empty-mini b { display: block; margin-bottom: 2px; color: #9da1ab; font-weight: 500; }
+      .repl-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 20px 9px; border-top: 1px solid var(--line-soft); background: rgba(0,0,0,.10); color: var(--faint); font-size: 10px; }
+      .repl-foot .push { margin-left: auto; }
+      .alias-pill { display: inline-flex; align-items: center; gap: 5px; color: #c0c3cc; }
+      .alias-pill b { color: var(--amber); font-weight: 500; }
+
+      /* refined original A/B/C table */
+      .repl-table-wrap { padding: 12px 18px 2px; }
+      .repl-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+      .repl-table th { padding: 0 8px 5px; color: #6f7480; font-size: 10px; font-weight: 500; text-align: left; font-family: var(--mono); letter-spacing: .02em; }
+      .repl-table th.slot-col { width: 44px; }
+      .repl-table th.match-col { width: 190px; }
+      .repl-table td { padding: 0; height: 44px; background: #1d1e22; border-top: 1px solid #30323a; border-bottom: 1px solid #30323a; vertical-align: middle; }
+      .repl-table td + td { border-left: 1px solid #2d2f36; }
+      .repl-table tr.row-a td { background: #222218; border-top-color: rgba(232,200,75,.25); border-bottom-color: rgba(232,200,75,.2); }
+      .repl-table tr.row-a td:first-child { border-left: 2px solid var(--amber); border-radius: 7px 0 0 7px; }
+      .repl-table tr.row-a td:last-child { border-radius: 0 7px 7px 0; }
+      .repl-table td.slot-cell { padding: 0 0 0 9px; }
+      .repl-table td.match-cell { padding: 0 10px; white-space: nowrap; overflow: hidden; }
+      .match-word { color: #f0f1f4; font-size: 15px; font-weight: 500; margin-right: 6px; }
+      .match-key { color: #7d828e; font-family: var(--mono); font-size: 9px; }
+      .row-current { margin-left: 5px; padding: 1px 4px; border-radius: 3px; background: rgba(232,200,75,.13); color: var(--amber); font-size: 8px; font-family: var(--mono); }
+      .cand-btn {
+        width: 100%; height: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 5px;
+        padding: 0 10px; border: 0; background: transparent; color: #d8dae0;
+        font-family: var(--ui); font-size: 15px; line-height: 1.2; text-align: left; white-space: nowrap; cursor: pointer;
+      }
+      .cand-btn .idx { color: #7c818d; font-family: var(--mono); font-size: 10px; margin-right: 1px; }
+      .cand-btn .word { color: #eceef2; }
+      .cand-btn.is-selected { background: rgba(232,200,75,.14); box-shadow: inset 0 0 0 1px rgba(232,200,75,.75); border-radius: 5px; }
+      .cand-btn.is-selected .word { color: #fff7df; font-weight: 500; }
+      .cand-btn.is-default .word { color: #f4edc7; }
+      .cand-btn .default-tag { margin-left: 3px; padding: 1px 4px; border-radius: 3px; background: rgba(232,200,75,.15); color: var(--amber); font-family: var(--mono); font-size: 8px; line-height: 1.4; }
+      .cand-btn .d-badge { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 2px; border-radius: 3px; background: var(--amber); color: #201c0d; font-family: var(--ui); font-size: 9px; font-weight: 700; line-height: 1; }
+      .cand-empty { display: block; padding: 0 10px; color: #555a65; font-size: 12px; }
+      .repl-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 18px 10px; border-top: 1px solid var(--line-soft); background: rgba(0,0,0,.10); color: var(--faint); font-size: 10px; }
+      .repl-controls .hint-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #3a3d45; border-radius: 6px; background: rgba(255,255,255,.025); color: #c4c7cf; font-size: 11px; }
+      .repl-controls .hint-btn.primary { color: #f5e8b0; border-color: rgba(232,200,75,.42); background: rgba(232,200,75,.08); }
+      .repl-controls .push { margin-left: auto; }
+      .repl-controls .d-status { color: #aeb2bd; }
+      .repl-controls .d-status b { color: var(--amber); font-weight: 500; }
+      .repl-controls .btn-ghost { padding: 4px 8px; border: 1px solid #343740; border-radius: 6px; color: #8e93a0; font-size: 10px; background: transparent; }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <div class="board-head">
+        <div>
+          <div class="eyebrow">文本创作输入栈 · CONTRACT V2</div>
+          <h1>编辑器与按键 · 新交互效果示意 <span style="color:#737986;font-size:13px;font-weight:400;letter-spacing:.02em">V4</span></h1>
+          <p class="subtitle">
+            字符 / Token 双粒度<b>Shift 永远选字符</b><b>Ctrl 翻转单位</b><b>Ctrl+Shift 抓取排序</b><b>所有 token 常驻下划线</b><b>13px 行内替换提示</b> · 替换面板沿用原 A/B/C 表格
+          </p>
+        </div>
+        <div class="head-note">
+          设计讨论稿 / 非实现截图<br />
+          主操作只在输入栈 Webview 内生效<br />
+          Token 单位与排序由内核保证
+        </div>
+      </div>
+
+      <div class="state-caption">
+        <span class="state-number">01</span>
+        <h2>字符模式（默认） · 所有 token 常驻下划线；专注匹配时上方出现 13px 第一替换项</h2>
+        <span class="state-sub">选区/专注“账号” = 当前命中 &amp; 抓取块；上方小字“帐号” = 第一替换项（默认隐藏，仅专注显示，允许缩放）</span>
+        <div class="state-chips">
+          <span class="chip amber">字符模式</span>
+          <span class="chip">普通模式</span>
+          <span class="chip amber">全部下划线</span>
+          <span class="chip teal">Shift · 字符选择</span>
+          <span class="chip indigo">Ctrl+Shift · 抓取移动</span>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-top">
+          <div class="mode-groups">
+            <span class="seg" aria-label="编辑模式">
+              <span class="seg-item active">字符模式</span>
+              <span class="seg-item">Token 模式</span>
+            </span>
+            <span class="seg-divider"></span>
+            <span class="seg" aria-label="错误模式">
+              <span class="seg-item active indigo">普通模式</span>
+              <span class="seg-item">高谬模式</span>
+            </span>
+            <span class="seg-divider"></span>
+            <span class="seg"><span class="seg-item" style="color:#c1c4ce">Backspace：字符</span></span>
+          </div>
+          <div class="stage-hints">
+            <span><b>Ctrl</b> 翻转单位</span>
+            <span class="dot"></span>
+            <span><b>Shift</b> 选字符</span>
+            <span class="dot"></span>
+            <span><b>Ctrl+Shift</b> 抓取 Token</span>
+            <span class="dot"></span>
+            <span><b>Alt</b>+A/D 保留</span>
+          </div>
+        </div>
+
+        <div class="editor" aria-label="输入栈编辑器示意">
+          <span class="tok selected">账号<span class="inline-hint"><span class="arrow">↗</span>帐号</span></span><span class="tok">里</span><span class="tok">的</span><span class="tok">夜色</span><span class="tok">慢慢</span><span class="tok">落下来</span><span class="tok sym">，</span><span class="tok">他</span><span class="tok">看见</span><span class="tok">风</span><span class="tok">从</span><span class="tok">巷口</span><span class="tok">吹过来</span><span class="tok sym">，</span><span class="tok">他们</span><span class="tok">听见</span><span class="tok">远处</span><span class="tok">传来</span><span class="tok">收摊</span><span class="tok">的</span><span class="tok">声音</span><span class="tok sym">，</span><span class="tail-zone"><span class="protected">慢</span><span class="protected">慢</span><span class="protected">走</span><span class="protected">吧</span></span><span class="tok sym">！？</span><span class="caret"></span>
+        </div>
+
+        <div class="editor-foot">
+          <span class="legend-item"><span class="legend-swatch word"></span>word token · 连续下划线</span>
+          <span class="legend-item"><span class="legend-swatch sym"></span>symbol token · 琥珀连续下划线</span>
+          <span class="legend-item"><span class="legend-swatch prot"></span>保护四字 · 断开下划线</span>
+          <span class="legend-item"><span class="legend-swatch sel"></span>当前抓取块</span>
+          <span class="legend-item"><span class="legend-swatch" style="width:18px;height:10px;border:1px solid rgba(232,200,75,.45);border-radius:3px;background:rgba(20,21,25,.9)"></span>13px 第一替换项 · 仅专注时</span>
+          <span class="foot-push">默认 13px · 允许随用户/系统缩放</span>
+        </div>
+      </div>
+
+      <div class="state-caption" style="margin-top:19px">
+        <span class="state-number" style="border-color: rgba(170,164,228,.6); color: var(--indigo)">02</span>
+        <h2>替换面板 · 沿用原 A/B/C 候选表；操作改为点击候选 + 可选 F 键</h2>
+        <span class="state-sub">保留 A/B/C 行、候选 1–4、D 默认；去掉 ↑/↓ 候选按钮</span>
+        <div class="state-chips">
+          <span class="chip amber">沿用 A/B/C 表格</span>
+          <span class="chip teal">点击候选 = 直接替换</span>
+          <span class="chip indigo">F4 / Shift+F4 / F7 可选加速</span>
+        </div>
+      </div>
+
+      <div class="repl-stage">
+        <div class="repl-head">
+          <span class="repl-glyph">⇄</span>
+          <span class="repl-title">替换</span>
+          <span class="repl-count">3 处命中</span>
+          <div class="repl-head-hint">
+            <span>点击候选直接替换</span>
+            <span class="dot" style="width:3px;height:3px;border-radius:50%;background:#535762"></span>
+            <span><span class="kbd">F4</span> 下一候选</span>
+            <span><span class="kbd">Shift+F4</span> 上一候选</span>
+            <span><span class="kbd">F7</span> 替换</span>
+          </div>
+        </div>
+        <div class="repl-table-wrap">
+          <table class="repl-table" aria-label="替换候选表">
+            <thead>
+              <tr>
+                <th class="slot-col"></th>
+                <th class="match-col">命中</th>
+                <th>候选 1</th>
+                <th>候选 2</th>
+                <th>候选 3</th>
+                <th>候选 4</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="row-a">
+                <td class="slot-cell"><span class="slot-badge a">A</span></td>
+                <td class="match-cell"><span class="match-word">账号</span><span class="match-key">zhang,hao</span><span class="row-current">当前</span></td>
+                <td><button class="cand-btn is-default" type="button"><span class="idx">1</span><span class="word">账号</span><span class="default-tag">默认</span></button></td>
+                <td><button class="cand-btn is-selected" type="button"><span class="idx">2</span><span class="word">帐号</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">3</span><span class="word">帐户</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">4</span><span class="word">账户</span></button></td>
+              </tr>
+              <tr>
+                <td class="slot-cell"><span class="slot-badge b">B</span></td>
+                <td class="match-cell"><span class="match-word">他</span><span class="match-key">ta</span></td>
+                <td><button class="cand-btn" type="button"><span class="idx">1</span><span class="word">他</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">2</span><span class="word">她</span><span class="d-badge">D</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">3</span><span class="word">它</span></button></td>
+                <td><span class="cand-empty">空</span></td>
+              </tr>
+              <tr>
+                <td class="slot-cell"><span class="slot-badge c">C</span></td>
+                <td class="match-cell"><span class="match-word">他们</span><span class="match-key">ta,men</span></td>
+                <td><button class="cand-btn" type="button"><span class="idx">1</span><span class="word">他们</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">2</span><span class="word">她们</span></button></td>
+                <td><button class="cand-btn" type="button"><span class="idx">3</span><span class="word">它们</span></button></td>
+                <td><span class="cand-empty">空</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="repl-controls">
+          <span class="hint-btn primary"><span class="kbd">F7</span> 替换为「帐号」</span>
+          <span class="hint-btn"><span class="kbd">F4</span> 下一候选</span>
+          <span class="hint-btn"><span class="kbd">Shift+F4</span> 上一候选</span>
+          <span>点击候选可直接替换<span class="kbd">Ctrl+Z</span> 撤销</span>
+          <span class="push d-status"><span class="kbd">D</span> = <b>她</b>（别名默认）</span>
+          <span class="btn-ghost">设为全局别名默认</span>
+        </div>
+      </div>
+
+      <div class="lower">
+        <section class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">抓取并移动 · P 型交换</h3>
+            <span class="panel-en">GRAB-MOVE / ONE ADJACENT TOKEN</span>
+          </div>
+          <p class="panel-desc">Ctrl+Shift+←/→：有选区抓选区，无选区抓当前 Token。与相邻一个 Token 交换；符号也是 Token。</p>
+
+          <div class="grab-example">
+            <div class="ex-label"><span class="n">01</span> 单 Token · 左移 1 步</div>
+            <div class="ex-line">
+              <span class="w">张三</span><span class="s">，</span><span class="w">李四</span>
+              <span class="arrow">—→</span>
+              <span class="w">张三</span><span class="moved"><span class="w">李四</span></span><span class="s">，</span>
+              <span class="step">1 step</span>
+            </div>
+            <div class="ex-note">抓“李四”左移：与前面的 symbol token“，”交换，逗号随 P 规则换到末尾。</div>
+          </div>
+
+          <div class="grab-example">
+            <div class="ex-label"><span class="n">02</span> 选区块 · 每步一个相邻 Token</div>
+            <div class="ex-line">
+              <span class="w">一</span><span class="s">，</span><span class="block"><span class="w">二</span><span class="s">，</span><span class="w">三</span></span>
+              <span class="arrow">—→</span>
+              <span class="w">一</span><span class="block"><span class="w">二</span><span class="s">，</span><span class="w">三</span></span><span class="s">，</span>
+              <span class="arrow">—→</span>
+              <span class="block"><span class="w">二</span><span class="s">，</span><span class="w">三</span></span><span class="w">一</span><span class="s">，</span>
+              <span class="step">2 steps</span>
+            </div>
+            <div class="ex-note">选区“二，三”整体作为块：左一与“，”交换，左二与“一”交换 → 最终 <b>二，三一，</b>。</div>
+          </div>
+
+          <div class="grab-example">
+            <div class="ex-label"><span class="n">03</span> 多符号组 · 整组换位，不拆组</div>
+            <div class="ex-line">
+              <span class="w">你好</span><span class="s">，，</span><span class="w">世界</span>
+              <span class="arrow">—→</span>
+              <span class="w">你好</span><span class="moved"><span class="w">世界</span></span><span class="s">，，</span>
+              <span class="step">1 step</span>
+            </div>
+            <div class="ex-note">“，，”是一整个 symbol token；移动时只与整组交换，不会把“世界”塞进两个符号之间。</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">双粒度键位</h3>
+            <span class="panel-en">CHARACTER ⇄ TOKEN</span>
+          </div>
+          <p class="panel-desc">Ctrl 永远翻到当前模式的相反粒度；Shift 永远只选字符。</p>
+          <table class="key-table">
+            <thead>
+              <tr><th></th><th>字符模式（默认）</th><th>Token 模式</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>← →</td><td>字符族</td><td class="em">Token</td></tr>
+              <tr class="hl"><td>Ctrl+←→</td><td class="em">Token</td><td>字符族</td></tr>
+              <tr class="sel"><td>Shift+←→</td><td colspan="2">字符族选择（永远）</td></tr>
+              <tr class="hl"><td>Ctrl+Shift+←→</td><td colspan="2">抓取并移动 Token（永远）</td></tr>
+            </tbody>
+          </table>
+          <div class="key-rules">
+            <span><b>字符模式</b>：plain=字符 · Ctrl=Token · Shift=字符选择 · Ctrl+Shift=抓取 Token</span>
+            <span><b>Token 模式</b>：plain=Token · Ctrl=字符 · Shift=字符选择 · Ctrl+Shift=抓取 Token</span>
+            <span>Token 模式也拥有纯键盘字符级移动（Ctrl）；不必切回字符模式。</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Token 即一切</h3>
+            <span class="panel-en">SYMBOL = SPECIAL TOKEN</span>
+          </div>
+          <div class="legend-list">
+            <div class="legend-row"><span class="sample w">夜色</span><span>word token：汉字 + ASCII 字母 / 数字</span></div>
+            <div class="legend-row"><span class="sample s">，</span><span class="sample s">……</span><span class="sample s">！？</span><span>连续任意符号 = 一个 symbol token</span></div>
+            <div class="legend-row"><span class="sample space">␠</span><span>空格也算符号；不单独作为 word 间隔</span></div>
+            <div class="legend-row"><span class="sample prot">慢慢走吧</span><span>末尾四个受保护单字 Token（断开下划线）</span></div>
+          </div>
+          <p class="legend-note">所有非 Han / 非 ASCII 字母数字字符都是符号（含全角、重音、其他文字与颜文字）；一组符号不可被 Token 移动拆开。字符级编辑仍可进入符号内部逐字修改。</p>
+
+          <div class="status-row">
+            <span class="chip amber">字符模式</span>
+            <span class="chip">普通</span>
+            <span class="chip">Backspace：字符</span>
+            <span class="chip">粗/细跳：关</span>
+            <span class="chip teal">无多选区</span>
+          </div>
+          <div class="reserved">
+            <b>Alt+A/D 未被占用</b>，当前无作用，留给未来其他方向性操作；<b>Alt+↑/↓</b> 恢复 VS Code 原生行移动；F 键只是可选加速，无需 Fn 也可完成全部主操作。无需全局重绑定。
+          </div>
+        </section>
+      </div>
+
+      <div class="footer">
+        <div><b>CONTRACT V2</b> · 设计示意，非最终实现截图 · 以 CONTRACT_V2.md 为准</div>
+        <div>主操作仅在输入栈 Webview 聚焦时生效 <b></b> 焦点离开即恢复 VS Code 原生行为 <b></b> 不注册宿主 keybinding</div>
+      </div>
+    </div>
+  </body>
+</html>

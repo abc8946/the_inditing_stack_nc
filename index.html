@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>文本创作输入栈 V1 内核测试 UI</title>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <h1>文本创作输入栈 V1 内核测试</h1>
+      <p class="hint">
+        这是开发测试 UI，不考虑最终布局。右侧“调试”面板可以查看 token/gap、拼音流和扫描结果。
+      </p>
+
+      <main>
+        <section class="panel">
+          <h2>目标编辑器</h2>
+          <textarea
+            id="target"
+            rows="7"
+            placeholder="提交输入帧时，文本会插入到这里的当前光标处。"
+          ></textarea>
+          <div class="row">
+            <button id="clear-target" type="button">清空目标文本</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>输入帧（单帧）</h2>
+          <div class="row wrap">
+            <button id="toggle-error" type="button" aria-pressed="false">
+              错误模式：低误
+            </button>
+            <button id="toggle-edit" type="button" aria-pressed="false">
+              编辑单位：Token
+            </button>
+            <button id="commit" type="button">Enter / 提交</button>
+            <button id="clear-frame" type="button">清空帧</button>
+            <button id="leave-fence" type="button">模拟鼠标离开围栏</button>
+            <label class="check">
+              <input id="trailing-newline" type="checkbox" checked />
+              提交追加换行
+            </label>
+          </div>
+
+          <textarea
+            id="frame"
+            rows="6"
+            spellcheck="false"
+            placeholder="在这里输入。"
+          ></textarea>
+
+          <div class="preview-label">渲染预览（仅高亮命中与围栏标记，不显示视觉分词）</div>
+          <div id="preview" class="preview" aria-live="polite"></div>
+
+          <p class="hint">
+            快捷键：← 跳 4 个编辑单位，→ 跳 1 个；Shift+←/→ 精确 1 个单位；Backspace/Delete
+            按当前编辑单位删除；↑ 选择候选，↓ 确认替换；Enter 提交或处理围栏；Space 在围栏打开时进入处理窗口；
+            Ctrl+Z 撤销替换/文本修改。右键预览中的命中可用默认目标替换。高误起始符在光标位于帧尾并实际输入字符时自动出现。
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>焦点与候选</h2>
+          <div id="focus-info" class="focus-info"></div>
+          <div class="row wrap">
+            <button id="select-candidate" type="button">↑ 选择</button>
+            <button id="confirm-replacement" type="button">↓ 替换</button>
+            <button id="persist-alias" type="button">设为全局别名默认</button>
+          </div>
+          <p class="hint">
+            别名默认 D 只在本会话中持久；未设置时默认目标为当前字符。右键使用默认目标，不用当前 ↑ 选中的候选。
+          </p>
+        </section>
+
+        <section class="panel">
+          <h2>替换项配置（JSON）</h2>
+          <textarea id="config" rows="12" spellcheck="false"></textarea>
+          <div class="row wrap">
+            <button id="apply-config" type="button">应用配置</button>
+            <span id="config-status" class="hint"></span>
+          </div>
+          <p class="hint">
+            V1 配置为 JSON 对象：拼音序列字符串为键；中文候选写在 targets；别名项写
+            kind=alias。拼音键使用逗号分隔音节，例如 zhang,san。
+          </p>
+        </section>
+
+        <section class="panel debug-panel">
+          <h2>调试</h2>
+          <pre id="debug"></pre>
+        </section>
+      </main>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

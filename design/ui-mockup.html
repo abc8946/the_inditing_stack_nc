@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文本创作输入栈 · 编辑器与功能面板效果示意</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #0c0d0f;
+        --board: #111214;
+        --editor: #1e1e1e;
+        --panel: #242527;
+        --panel-raised: #2c2e31;
+        --line: #3a3b40;
+        --text: #d6d6d6;
+        --muted: #91959e;
+        --faint: #666a73;
+        --teal: #63aeb3;
+        --indigo: #9690d6;
+        --red: #df6661;
+        --red-fill: #cb4d49;
+        --yellow: #e8c84b;
+        --orange: #df8f3f;
+        --queue-red: #dd6761;
+        --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+        --ui: "Microsoft YaHei", "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--page);
+      }
+
+      body {
+        color: var(--text);
+        font-family: var(--ui);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .board {
+        width: 1680px;
+        padding: 42px 52px 44px;
+        background:
+          radial-gradient(980px 430px at 50% -12%, rgba(78, 118, 123, 0.18), transparent 68%),
+          linear-gradient(180deg, #121315 0%, #0d0e10 100%);
+      }
+
+      .board-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 26px;
+      }
+
+      .eyebrow {
+        margin-bottom: 8px;
+        color: var(--teal);
+        font-size: 12px;
+        letter-spacing: 0.16em;
+      }
+
+      h1 {
+        margin: 0;
+        color: #f1f1f2;
+        font-family: var(--ui);
+        font-size: 29px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .head-note {
+        flex: 0 0 auto;
+        padding-bottom: 2px;
+        color: var(--faint);
+        font-size: 12px;
+        line-height: 1.7;
+        text-align: right;
+      }
+
+      .state-block + .state-block {
+        margin-top: 24px;
+      }
+
+      .state-caption {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        color: #959aa4;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .state-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 18px;
+        border: 1px solid rgba(99, 174, 179, 0.55);
+        border-radius: 4px;
+        color: var(--teal);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.04em;
+      }
+
+      .app-frame {
+        width: 100%;
+        overflow: hidden;
+        border: 0;
+        border-radius: 12px;
+        background: var(--editor);
+        box-shadow:
+          inset 0 0 0 1px #3a3b40,
+          0 28px 90px rgba(0, 0, 0, 0.5);
+      }
+
+      /* ---------- editor ---------- */
+
+      .editor-pane {
+        position: relative;
+        height: 105px;
+        padding: 8px 48px 0;
+        overflow: hidden;
+        background:
+          radial-gradient(820px 140px at 16% 0%, rgba(255, 255, 255, 0.024), transparent 75%),
+          var(--editor);
+      }
+
+      .editor-line {
+        color: #d8d8d8;
+        font-family: var(--ui);
+        font-size: 24px;
+        line-height: 44px;
+        letter-spacing: 0.005em;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      .gap {
+        color: #cfcfcf;
+      }
+
+      .tok {
+        position: relative;
+      }
+
+      .tok::after {
+        position: absolute;
+        right: 3px;
+        bottom: -7px;
+        left: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--underline);
+        content: "";
+      }
+
+      .tone-a {
+        --underline: var(--teal);
+      }
+
+      .tone-b {
+        --underline: var(--indigo);
+      }
+
+      .protected {
+        /* Display-only exception: protected characters keep no token underline. */
+      }
+
+      .hit {
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.055);
+      }
+
+      .hit.focus {
+        background: rgba(255, 255, 255, 0.105);
+        box-shadow:
+          inset 2px 0 0 rgba(255, 255, 255, 0.34),
+          inset -2px 0 0 rgba(255, 255, 255, 0.34);
+      }
+
+      .caret {
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        margin-left: 1px;
+        border-radius: 1px;
+        background: #e6e6e6;
+        vertical-align: -0.17em;
+      }
+
+      .splitter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 8px;
+        border-top: 1px solid #33343a;
+        border-bottom: 1px solid #1a1b1e;
+        background: #292a2d;
+      }
+
+      .splitter-grip {
+        width: 52px;
+        height: 3px;
+        border-radius: 99px;
+        background: #5a5d63;
+      }
+
+      /* ---------- lower function panel ---------- */
+
+      .function-panel {
+        display: flex;
+        height: 157px;
+        background: var(--panel);
+      }
+
+      .candidate-pane {
+        flex: 0 0 520px;
+        padding: 14px 28px 10px;
+        border-right: 1px solid #3b3c42;
+      }
+
+      .queue-table-wrap {
+        width: max-content;
+        overflow: hidden;
+        border: 1px solid #3f4148;
+        border-radius: 6px;
+      }
+
+      .queue-table {
+        border-collapse: collapse;
+        table-layout: fixed;
+        color: #ededed;
+        font-family: var(--mono);
+        font-size: 15px;
+        white-space: nowrap;
+      }
+
+      .queue-table .label-col {
+        width: 24px;
+      }
+
+      .queue-table .cand-col {
+        width: 12ch;
+      }
+
+      .queue-table th,
+      .queue-table td {
+        height: 32px;
+        padding: 0;
+        border-right: 1px solid #3f4148;
+        border-bottom: 1px solid #3f4148;
+      }
+
+      .queue-table th:last-child,
+      .queue-table td:last-child {
+        border-right: 0;
+      }
+
+      .queue-table tbody tr:last-child th,
+      .queue-table tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .queue-label {
+        font-family: var(--ui);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        text-align: center;
+        vertical-align: middle;
+      }
+
+      .queue-label.current {
+        background: var(--yellow);
+        color: #1e1b0f;
+      }
+
+      .queue-label.next {
+        box-shadow: inset 0 0 0 1.5px var(--orange);
+        color: var(--orange);
+      }
+
+      .queue-label.third {
+        box-shadow: inset 0 0 0 1.5px var(--queue-red);
+        color: var(--queue-red);
+      }
+
+      .queue-table td.cand-cell {
+        padding: 0 1ch;
+        vertical-align: middle;
+      }
+
+      .queue-table td.cand-cell.empty {
+        color: #5d6068;
+        text-align: center;
+      }
+
+      .cand {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: 10ch;
+        height: 26px;
+        color: #efefef;
+      }
+
+      .cand .idx {
+        color: #858a94;
+        font-size: 12px;
+      }
+
+      .cand .word {
+        color: #f0f0f0;
+      }
+
+      .cand.empty {
+        justify-content: center;
+        color: #5d6068;
+      }
+
+      .d-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+        margin-left: 2px;
+        border-radius: 3px;
+        background: var(--yellow);
+        color: #1c190e;
+        font-family: var(--ui);
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .control-pane {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        padding: 14px 30px 10px;
+      }
+
+      .control-top {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 10px;
+      }
+
+      .btn-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .btn-row.between {
+        justify-content: space-between;
+      }
+
+      .btn-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .btn-row:last-child {
+        margin-bottom: 0;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 27px;
+        padding: 0 12px;
+        border: 1px solid #474950;
+        border-radius: 4px;
+        background: #2c2e32;
+        color: #d8d9dd;
+        font-family: var(--ui);
+        font-size: 13px;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      .btn .key-glyph {
+        margin-right: 5px;
+        color: #f0f0f0;
+      }
+
+      .d-status {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 9px;
+        border: 1px solid rgba(232, 200, 75, 0.45);
+        border-radius: 99px;
+        color: var(--yellow);
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .d-status strong {
+        margin-left: 4px;
+        font-weight: 700;
+      }
+
+      .split-btn {
+        display: inline-flex;
+        height: 30px;
+        overflow: hidden;
+        border: 1.5px solid var(--red);
+        border-radius: 5px;
+        background: transparent;
+        color: var(--red);
+        font-family: var(--ui);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .split-btn .main {
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+      }
+
+      .split-btn .arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        border-left: 1px solid rgba(223, 102, 97, 0.42);
+        font-size: 12px;
+        font-weight: 400;
+      }
+
+      .split-btn.is-filled {
+        border-color: var(--red-fill);
+        background: var(--red-fill);
+        color: #fff;
+      }
+
+      .split-btn.is-filled .arrow {
+        border-left-color: rgba(255, 255, 255, 0.38);
+      }
+
+      /* ---------- compressed 2:1 state ---------- */
+
+      .state-compact .editor-pane {
+        height: 175px;
+      }
+
+      .state-compact .function-panel {
+        height: 87px;
+      }
+
+      .state-compact .candidate-pane {
+        padding: 4px 28px;
+      }
+
+      .state-compact .queue-table th,
+      .state-compact .queue-table td {
+        height: 22px;
+      }
+
+      .state-compact .cand {
+        height: 20px;
+      }
+
+      .state-compact .control-pane {
+        padding: 4px 30px;
+      }
+
+      .state-compact .control-top {
+        margin-bottom: 4px;
+      }
+
+      .state-compact .split-btn {
+        height: 24px;
+      }
+
+      .state-compact .split-btn .main {
+        padding: 0 12px;
+      }
+
+      .state-compact .split-btn .arrow {
+        width: 28px;
+      }
+
+      .state-compact .btn {
+        height: 22px;
+        padding: 0 10px;
+      }
+
+      .state-compact .btn-row {
+        margin-bottom: 3px;
+        gap: 8px;
+      }
+
+      .state-compact .btn-row:last-child {
+        margin-bottom: 0;
+      }
+
+      .state-compact .d-status {
+        height: 20px;
+        padding: 0 7px;
+      }
+
+      /* ---------- explanation cards ---------- */
+
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 24px;
+      }
+
+      .legend-card {
+        min-height: 196px;
+        padding: 19px 20px 18px;
+        border: 1px solid #2c2e34;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.027);
+      }
+
+      .legend-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .legend-head h2 {
+        margin: 0;
+        color: #e4e4e6;
+        font-family: var(--ui);
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .legend-tag {
+        color: var(--faint);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+
+      .legend p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.75;
+      }
+
+      .mini-editor {
+        padding: 10px 12px;
+        border: 1px solid #34363c;
+        border-radius: 5px;
+        background: #1b1c1f;
+      }
+
+      .mini-line {
+        color: #d7d7d7;
+        font-family: var(--ui);
+        font-size: 18px;
+        line-height: 1.9;
+        white-space: nowrap;
+      }
+
+      .mini-line .tok::after {
+        right: 2px;
+        bottom: -5px;
+        height: 1.5px;
+      }
+
+      .swatch-list {
+        display: grid;
+        gap: 10px;
+        padding: 2px 0;
+      }
+
+      .swatch-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .hit-swatch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 70px;
+        height: 26px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.055);
+        color: #dcdcdc;
+        font-family: var(--ui);
+        font-size: 13px;
+      }
+
+      .hit-swatch.focus {
+        background: rgba(255, 255, 255, 0.105);
+        box-shadow:
+          inset 2px 0 0 rgba(255, 255, 255, 0.34),
+          inset -2px 0 0 rgba(255, 255, 255, 0.34);
+      }
+
+      .mini-split-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .mini-split-row .split-btn {
+        height: 30px;
+        margin-bottom: 0;
+        font-size: 12px;
+      }
+
+      .mini-split-row .split-btn .main {
+        padding: 0 10px;
+      }
+
+      .mini-split-row .split-btn .arrow {
+        width: 27px;
+        font-size: 10px;
+      }
+
+      .red-caret {
+        display: inline-block;
+        width: 2px;
+        height: 17px;
+        margin-left: 4px;
+        border-radius: 1px;
+        background: var(--red);
+        vertical-align: -3px;
+      }
+
+      .ime-sample {
+        padding: 8px 11px;
+        border: 1px solid #34363c;
+        border-radius: 4px;
+        background: #1b1c1f;
+        color: #e0e0e0;
+        font-family: var(--mono);
+        font-size: 15px;
+        letter-spacing: 0.01em;
+        text-decoration: underline dotted rgba(128, 169, 222, 0.95);
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 4px;
+      }
+
+      .not-list {
+        display: grid;
+        gap: 5px;
+        margin: 2px 0 0;
+        padding: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.65;
+        list-style: none;
+      }
+
+      .not-list li::before {
+        margin-right: 7px;
+        color: #5f636b;
+        content: "×";
+      }
+
+      .footnote {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 28px;
+        margin-top: 18px;
+        color: #747983;
+        font-size: 12px;
+        line-height: 1.7;
+      }
+
+      .footnote strong {
+        color: #a6aab2;
+        font-weight: 500;
+      }
+
+      .footnote-end {
+        text-align: right;
+      }
+
+      .queue-key {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 15px;
+      }
+
+      .tiny-letter {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 17px;
+        height: 17px;
+        border-radius: 3px;
+        font-family: var(--ui);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .tiny-letter.current {
+        background: var(--yellow);
+        color: #1d1a0e;
+      }
+
+      .tiny-letter.next {
+        border: 1px solid var(--orange);
+        color: var(--orange);
+      }
+
+      .tiny-letter.third {
+        border: 1px solid var(--queue-red);
+        color: var(--queue-red);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="board">
+      <header class="board-head">
+        <div>
+          <div class="eyebrow">文本创作输入栈</div>
+          <h1>编辑器与功能面板 · 效果示意图</h1>
+          <p class="subtitle">
+            整个扩展视口标准 270px（1080 的 1/4）　·　默认：编辑器 2 行 + 功能面板 157px　·　分隔条可继续下拉
+          </p>
+        </div>
+        <div class="head-note">实际视口 270px<br />配色以实际 VS Code 主题为准</div>
+      </header>
+
+      <div class="state-block">
+        <div class="state-caption">
+          <span class="state-number">01</span>
+          <span>默认态 · 编辑器 2 行（105px） · 功能面板约 157px</span>
+        </div>
+        <section class="app-frame state-default" aria-label="文本创作输入栈界面示意：默认态">
+          <div class="editor-pane">
+          <div class="editor-line">
+            <span class="hit"><span class="tok tone-a">张三</span></span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="hit"><span class="tok tone-b">他</span></span><span class="tok tone-a">看见</span><span class="tok tone-b">街</span><span class="tok tone-a">边</span><span class="tok tone-b">的</span><span class="tok tone-a">小吃摊</span><span class="gap">，</span><span class="tok tone-b">想</span><span class="tok tone-a">改</span><span class="tok tone-b">一下</span><span class="hit"><span class="tok tone-a">账</span><span class="tok tone-b">号</span></span><span class="gap">，</span><span class="tok tone-a">夜色</span><span class="tok tone-b">慢慢</span><span class="tok tone-a">落下</span><span class="tok tone-b">来</span><span class="gap">，</span><span class="tok tone-a">路灯</span><span class="tok tone-b">把</span><span class="tok tone-a">影子</span><span class="tok tone-b">的</span><span class="tok tone-a">轮廓</span><span class="tok tone-b">拉</span><span class="tok tone-a">得很</span><span class="tok tone-b">长</span><span class="gap">，</span><span class="tok tone-a">风</span><span class="tok tone-b">从</span><span class="tok tone-a">巷口</span><span class="tok tone-b">吹</span><span class="tok tone-a">过来</span><span class="gap">，</span><span class="tok tone-b">远处</span><span class="tok tone-a">传来</span><span class="tok tone-b">收</span><span class="tok tone-a">摊</span><span class="tok tone-b">的</span><span class="tok tone-a">声音</span><span class="gap">，</span><span class="hit focus"><span class="protected">她</span></span><span class="protected">也</span><span class="protected">在</span><span class="protected">等</span><span class="gap">。</span><span class="caret" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="splitter" aria-hidden="true">
+          <div class="splitter-grip"></div>
+        </div>
+
+        <div class="function-panel">
+          <section class="candidate-pane" aria-label="候选区">
+            <div class="queue-table-wrap">
+              <table class="queue-table" aria-label="候选队列">
+                <colgroup>
+                  <col class="label-col" />
+                  <col class="cand-col" />
+                  <col class="cand-col" />
+                  <col class="cand-col" />
+                  <col class="cand-col" />
+                </colgroup>
+                <tbody>
+                  <tr>
+                    <th class="queue-label current" scope="row">A</th>
+                    <td class="cand-cell"><div class="cand"><span class="idx">1</span><span class="word">他</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">2</span><span class="word">她</span><span class="d-badge">D</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">3</span><span class="word">它</span></div></td>
+                    <td class="cand-cell empty"><div class="cand empty">空</div></td>
+                  </tr>
+                  <tr>
+                    <th class="queue-label next" scope="row">B</th>
+                    <td class="cand-cell"><div class="cand"><span class="idx">1</span><span class="word">账号</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">2</span><span class="word">帐号</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">3</span><span class="word">帐户</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">4</span><span class="word">账户</span></div></td>
+                  </tr>
+                  <tr>
+                    <th class="queue-label third" scope="row">C</th>
+                    <td class="cand-cell"><div class="cand"><span class="idx">1</span><span class="word">他</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">2</span><span class="word">她</span></div></td>
+                    <td class="cand-cell"><div class="cand"><span class="idx">3</span><span class="word">它</span></div></td>
+                    <td class="cand-cell empty"><div class="cand empty">空</div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="control-pane" aria-label="控制区">
+            <div class="control-top">
+              <div class="split-btn" role="group" aria-label="高谬模式开关">
+                <span class="main">高谬模式</span>
+                <span class="arrow">▾</span>
+              </div>
+            </div>
+
+            <div class="btn-row between">
+              <div class="btn-group">
+                <span class="btn"><span class="key-glyph">↑</span>选候选</span>
+                <span class="btn"><span class="key-glyph">↓</span>替换</span>
+              </div>
+              <div class="btn-group">
+                <span class="btn">设为全局别名默认</span>
+                <span class="d-status">D = <strong>她</strong></span>
+              </div>
+            </div>
+
+            <div class="btn-row between">
+              <div class="btn-group">
+                <span class="btn"><span class="key-glyph">Enter</span>提交</span>
+              </div>
+              <div class="btn-group">
+                <span class="btn">更多 ▾</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        </section>
+      </div>
+
+      <div class="state-block" id="compact-state">
+        <div class="state-caption">
+          <span class="state-number">02</span>
+          <span>2:1 压缩态 · 编辑器容量 3 行（当前示例占 2 行） · 功能面板约 87px（行距自动压缩）</span>
+        </div>
+      </div>
+
+      <script>
+        // Clone the default interface so both examples stay in sync.
+        {
+          const defaultFrame = document.querySelector(".state-default");
+          const compactState = document.querySelector("#compact-state");
+          if (defaultFrame && compactState) {
+            const compactFrame = defaultFrame.cloneNode(true);
+            compactFrame.classList.remove("state-default");
+            compactFrame.classList.add("state-compact");
+            compactFrame.setAttribute("aria-label", "文本创作输入栈界面示意：2:1 压缩态");
+            compactState.appendChild(compactFrame);
+          }
+        }
+      </script>
+
+      <section class="legend" aria-label="编辑器视觉规则说明">
+        <article class="legend-card">
+          <div class="legend-head">
+            <h2>Token 边界</h2>
+            <span class="legend-tag">EDITOR</span>
+          </div>
+          <div class="mini-editor">
+            <div class="mini-line">
+              <span class="tok tone-a">张三</span><span class="tok tone-b">很</span><span class="tok tone-a">饿</span><span class="gap">，</span><span class="protected">她也在等</span>
+            </div>
+          </div>
+          <p>
+            两种低饱和冷色交替；每个 token 独立下划线段，端点留断口。保护四字符（低谬、光标左侧）裸显示，不画下划线；命中底纹仍按命中段显示。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h2>命中段</h2>
+            <span class="legend-tag">SCAN</span>
+          </div>
+          <div class="swatch-list">
+            <div class="swatch-row">
+              <span class="hit-swatch">普通命中</span>
+              <span>低透明反相底纹</span>
+            </div>
+            <div class="swatch-row">
+              <span class="hit-swatch focus">当前焦点</span>
+              <span>略强 + 细边界</span>
+            </div>
+          </div>
+          <p>
+            底纹透明度很低，贴近编辑器底色，不使用亮黄。命中段可跨 token 和 gap；当前焦点仍与普通命中区分。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h2>高谬模式</h2>
+            <span class="legend-tag">CONTROL</span>
+          </div>
+          <div class="mini-split-row">
+            <div class="split-btn" aria-label="高谬模式未激活">
+              <span class="main">高谬模式</span>
+              <span class="arrow">▾</span>
+            </div>
+            <div class="split-btn is-filled" aria-label="高谬模式已激活">
+              <span class="main">高谬模式</span>
+              <span class="arrow">▾</span>
+            </div>
+          </div>
+          <p>
+            红色描边 = 未激活；红色填充 = 激活。箭头只负责打开高谬功能套件菜单。围栏起始标记保持红色零宽显示（红光标示意<span class="red-caret" aria-hidden="true"></span>）。
+          </p>
+        </article>
+
+        <article class="legend-card">
+          <div class="legend-head">
+            <h2>IME 组合态与本版边界</h2>
+            <span class="legend-tag">INPUT</span>
+          </div>
+          <div class="ime-sample">zhanghao</div>
+          <p>
+            组合态使用系统组合显示：不写入帧、不触发扫描，组合区不画 token 下划线。
+          </p>
+          <ul class="not-list">
+            <li>Gap 方框：本版不做</li>
+            <li>导航 / 当前 token 强化：不做</li>
+          </ul>
+        </article>
+      </section>
+
+      <footer class="footnote">
+        <div>
+          <strong>候选区：</strong>
+          <span class="queue-key"><span class="tiny-letter current">A</span>黄 · 当前聚焦词</span>
+          <span class="queue-key"><span class="tiny-letter next">B</span>橙 · 下一个命中</span>
+          <span class="queue-key"><span class="tiny-letter third">C</span>红 · 第三个命中</span>
+          <span>空槽保留；替换后旧当前队列不留历史。</span>
+        </div>
+        <div class="footnote-end">
+          整个扩展视口标准 270px（1080 的 1/4）· 编辑器最低 1 行，字号不变<br />
+          功能面板 157→87px：行高、行间距与上下内边距自动压缩；触底后内容纵向滚动
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>

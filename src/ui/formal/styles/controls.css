@@ -1,0 +1,236 @@
+.control-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--control-top-gap);
+}
+
+/*
+ * Below roughly the width needed for 520px candidate pane + standard control
+ * padding + both button groups, reclaim the control side padding so the groups
+ * wrap without clipping in narrow host panels.
+ */
+@container (max-width: 959px) {
+  .control-pane {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 10px;
+  row-gap: 3px;
+  margin-bottom: var(--btn-row-gap);
+}
+
+.btn-row:last-child {
+  margin-bottom: 0;
+}
+
+.btn-group {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  height: var(--button-height);
+  padding: 0 12px;
+  border: 1px solid #474950;
+  border-radius: 4px;
+  background: #2c2e32;
+  color: #d8d9dd;
+  font-family: var(--ui);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: #33363b;
+  border-color: #555860;
+}
+
+.btn:active:not(:disabled) {
+  background: #3a3d43;
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.btn .key-glyph {
+  margin-right: 5px;
+  color: #f0f0f0;
+}
+
+.d-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 22px;
+  max-width: 260px;
+  padding: 0 9px;
+  border: 1px solid rgba(232, 200, 75, 0.45);
+  border-radius: 99px;
+  color: var(--yellow);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.d-status strong {
+  margin-left: 4px;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.d-status > span {
+  flex: 0 0 auto;
+}
+
+.split-btn {
+  display: inline-flex;
+  height: var(--high-button-height);
+  overflow: hidden;
+  border: 1.5px solid var(--red);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--red);
+  line-height: 1;
+}
+
+.split-main,
+.split-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--ui);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.split-main {
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.split-arrow {
+  width: 32px;
+  border-left: 1px solid rgba(223, 102, 97, 0.42);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.split-main:hover,
+.split-arrow:hover {
+  background: rgba(223, 102, 97, 0.08);
+}
+
+.split-btn.is-filled {
+  border-color: var(--red-fill);
+  background: var(--red-fill);
+  color: #fff;
+}
+
+.split-btn.is-filled .split-arrow {
+  border-left-color: rgba(255, 255, 255, 0.38);
+}
+
+.split-btn.is-filled .split-main:hover,
+.split-btn.is-filled .split-arrow:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.formal-menu {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  min-width: 196px;
+  padding: 4px;
+  border: 1px solid #4a4c52;
+  border-radius: 6px;
+  background: #2b2d31;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #d8d9dd;
+  font-family: var(--ui);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.menu-item:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.menu-item[aria-checked="true"] .menu-check {
+  color: var(--teal);
+}
+
+.menu-item.danger {
+  color: var(--red);
+}
+
+.menu-check {
+  display: inline-flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.menu-label {
+  flex: 1 1 auto;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: #3f4148;
+}

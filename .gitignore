@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+artifacts/*.jsonl
+*.vsix
+.DS_Store
+Thumbs.db
+
+artifacts/adversarial-report-*.json
+artifacts/key-availability-*.json

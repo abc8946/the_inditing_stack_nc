@@ -1,0 +1,16 @@
+.vscode/**
+artifacts/**
+design/**
+node_modules/**
+scripts/**
+src/**
+tests/**
+*.md
+!README.md
+*.log
+*.vsix
+pnpm-lock.yaml
+pnpm-workspace.yaml
+tsconfig.json
+vite.config.ts
+dist/**/*.map

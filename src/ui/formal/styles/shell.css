@@ -1,0 +1,125 @@
+.formal-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.app-frame {
+  --layout-scale: 1;
+  --editor-height: 105px;
+  --splitter-height: 8px;
+  --panel-height: 157px;
+  --queue-row-height: 32px;
+  --candidate-height: 26px;
+  --button-height: 27px;
+  --high-button-height: 30px;
+  --candidate-pane-padding: 14px 28px 10px;
+  --control-pane-padding: 14px 30px 10px;
+  --control-top-gap: 10px;
+  --btn-row-gap: 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--editor);
+  box-shadow:
+    inset 0 0 0 1px #3a3b40,
+    0 28px 90px rgba(0, 0, 0, 0.5);
+  transform: scale(var(--layout-scale));
+  transform-origin: top left;
+}
+
+.app-frame[data-density="compact"] {
+  --queue-row-height: 22px;
+  --candidate-height: 18px;
+  --button-height: 22px;
+  --high-button-height: 24px;
+  --candidate-pane-padding: 5px 28px;
+  --control-pane-padding: 5px 30px;
+  --control-top-gap: 6px;
+  --btn-row-gap: 3px;
+}
+
+.app-frame[data-tight="true"] {
+  --candidate-pane-padding: 2px 28px;
+  --control-pane-padding: 2px 30px;
+  --control-top-gap: 2px;
+  --btn-row-gap: 2px;
+}
+
+.editor-pane {
+  position: relative;
+  flex: 0 0 var(--editor-height);
+  height: var(--editor-height);
+  padding: 8px 48px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(820px 140px at 16% 0%, rgba(255, 255, 255, 0.024), transparent 75%),
+    var(--editor);
+}
+
+.app-frame[data-tight="true"] .editor-pane {
+  padding: 4px 48px;
+}
+
+.splitter {
+  display: flex;
+  flex: 0 0 var(--splitter-height);
+  align-items: center;
+  justify-content: center;
+  height: var(--splitter-height);
+  border-top: 1px solid #33343a;
+  border-bottom: 1px solid #1a1b1e;
+  background: #292a2d;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.splitter:hover,
+.splitter.is-dragging {
+  background: #2f3135;
+}
+
+.splitter-grip {
+  width: 52px;
+  height: 3px;
+  border-radius: 99px;
+  background: #5a5d63;
+}
+
+.splitter.is-dragging .splitter-grip {
+  background: #8a8e96;
+}
+
+.function-panel {
+  display: flex;
+  flex: 0 0 var(--panel-height);
+  height: var(--panel-height);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--panel);
+  container-type: inline-size;
+}
+
+.candidate-pane {
+  flex: 0 0 520px;
+  min-width: 0;
+  padding: var(--candidate-pane-padding);
+  overflow: hidden;
+  border-right: 1px solid #3b3c42;
+}
+
+.control-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--control-pane-padding);
+}

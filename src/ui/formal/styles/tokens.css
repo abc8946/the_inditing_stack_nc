@@ -1,0 +1,58 @@
+:root {
+  color-scheme: dark;
+  --page: #0c0d0f;
+  --editor: #1e1e1e;
+  --panel: #242527;
+  --line: #3a3b40;
+  --text: #d6d6d6;
+  --muted: #91959e;
+  --faint: #666a73;
+  --teal: #63aeb3;
+  --indigo: #9690d6;
+  --red: #df6661;
+  --red-fill: #cb4d49;
+  --cursor-red: #b93c37;
+  --yellow: #e8c84b;
+  --orange: #df8f3f;
+  --queue-red: #dd6761;
+  --fence-open-fill: rgba(223, 102, 97, 0.12);
+  --fence-window-base: rgba(223, 102, 97, 0.08);
+  --fence-window-line: rgba(223, 102, 97, 0.22);
+  --fence-hatch-width: 9px;
+  --fence-hatch-step: 12px;
+  --ui: "Microsoft YaHei", "Segoe UI", sans-serif;
+  --mono: "Cascadia Mono", "Consolas", "Microsoft YaHei", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(99, 174, 179, 0.28);
+}
+
+:focus-visible {
+  outline: 2px solid rgba(99, 174, 179, 0.9);
+  outline-offset: 1px;
+}

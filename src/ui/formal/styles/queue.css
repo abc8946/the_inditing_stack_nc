@@ -1,0 +1,127 @@
+.queue-table-wrap {
+  width: max-content;
+  overflow: hidden;
+  border: 1px solid #3f4148;
+  border-radius: 6px;
+}
+
+.queue-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #ededed;
+  font-family: var(--mono);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.queue-table .label-col {
+  width: 24px;
+}
+
+.queue-table .cand-col {
+  width: 12ch;
+}
+
+.queue-table th,
+.queue-table td {
+  height: var(--queue-row-height);
+  padding: 0;
+  border-right: 1px solid #3f4148;
+  border-bottom: 1px solid #3f4148;
+}
+
+.queue-table th:last-child,
+.queue-table td:last-child {
+  border-right: 0;
+}
+
+.queue-table tbody tr:last-child th,
+.queue-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.queue-label {
+  width: 24px;
+  font-family: var(--ui);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.queue-label.current {
+  background: var(--yellow);
+  color: #1e1b0f;
+}
+
+.queue-label.next {
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+  color: var(--orange);
+}
+
+.queue-label.third {
+  box-shadow: inset 0 0 0 1.5px var(--queue-red);
+  color: var(--queue-red);
+}
+
+.queue-table td.cand-cell {
+  padding: 0 1ch;
+  vertical-align: middle;
+}
+
+.cand-cell.empty {
+  color: #5d6068;
+  text-align: center;
+}
+
+.cand {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: var(--candidate-height);
+  color: #efefef;
+  white-space: nowrap;
+}
+
+.cand .idx {
+  color: #858a94;
+  font-size: 12px;
+}
+
+.cand .word {
+  color: #f0f0f0;
+}
+
+.cand.empty {
+  justify-content: center;
+  color: #5d6068;
+}
+
+.cand.selected {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.d-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  border-radius: 3px;
+  background: var(--yellow);
+  color: #1c190e;
+  font-family: var(--ui);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.candidate-pane .queue-table-wrap {
+  margin: 0;
+}
